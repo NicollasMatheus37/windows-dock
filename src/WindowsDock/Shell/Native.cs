@@ -85,4 +85,50 @@ internal static class Native
 
     [DllImport("user32.dll")]
     public static extern uint GetDoubleClickTime();
+
+    // ── Vidro fosco (acrílico) ──────────────────────────────────────────────
+
+    public const int WM_SETTINGCHANGE = 0x001A;
+    public const int WM_TIMECHANGE = 0x001E;
+    public const int WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320;
+
+    public enum AccentState
+    {
+        Disabled = 0,
+        EnableBlurBehind = 3,
+        EnableAcrylicBlurBehind = 4,
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AccentPolicy
+    {
+        public AccentState AccentState;
+        public int AccentFlags;
+        /// <summary>Cor no formato 0xAABBGGRR.</summary>
+        public uint GradientColor;
+        public int AnimationId;
+    }
+
+    public const int WCA_ACCENT_POLICY = 19;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct WindowCompositionAttributeData
+    {
+        public int Attribute;
+        public IntPtr Data;
+        public int SizeOfData;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int cx, int cy);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DeleteObject(IntPtr hObject);
+
+    [DllImport("user32.dll")]
+    public static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, [MarshalAs(UnmanagedType.Bool)] bool bRedraw);
 }

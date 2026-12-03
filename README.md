@@ -9,7 +9,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | Etapa | Conteúdo | Status |
 | --- | --- | --- |
 | 1 | Esqueleto: barra na base, taskbar oculta, Iniciar, janelas abertas e bandeja | ✅ |
-| 2 | Visual: vidro fosco, tema claro/escuro, relógio | — |
+| 2 | Visual: vidro fosco, tema claro/escuro, relógio | ✅ |
 | 3 | Apps fixados, separadores e pastas | — |
 | 4 | Configurações rápidas e mídia | — |
 | 5 | Clima e desempenho | — |
@@ -30,6 +30,21 @@ dotnet build
 ```
 
 Para sair, clique direito na barra → **Sair da dock**. A taskbar do Windows volta na hora.
+
+## Visual
+
+- **Vidro fosco**: desfoque acrílico do DWM (`SetWindowCompositionAttribute`) recortado no formato arredondado da barra e dos pop-ups ([Theming/Glass.cs](src/WindowsDock/Theming/Glass.cs)). Pop-ups e menus usam o mesmo vidro via o estilo `PopupCardStyle` ou o attached property `theming:Glass.IsEnabled`.
+- **Tema**: segue o tema claro/escuro do sistema (o mesmo da barra de tarefas) e a cor de destaque do Windows, trocando ao vivo quando você muda nas Configurações ([Theming/ThemeManager.cs](src/WindowsDock/Theming/ThemeManager.cs)). Os pincéis ficam em [Themes/Dock.xaml](src/WindowsDock/Themes/Dock.xaml) e devem ser usados com `DynamicResource`.
+- **Relógio**: hora em 24 h e data no formato regional; clique abre a central de notificações do Windows (o pop-up da agenda vem na etapa 6).
+
+Para testar o outro tema sem mudar o Windows:
+
+```powershell
+$env:WINDOWSDOCK_THEME = 'light'   # ou 'dark'
+.\src\WindowsDock\bin\Debug\net8.0-windows10.0.19041.0\WindowsDock.exe
+```
+
+Nesse modo forçado, os ícones de sistema da bandeja (volume, bateria) continuam na cor do tema real do Windows, porque quem os desenha é o próprio Windows.
 
 ## Como a taskbar do Windows é ocultada e restaurada
 
@@ -60,6 +75,7 @@ Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - "Ocultar automaticamente" é global no Windows: com vários monitores, as taskbars dos monitores secundários ficam em modo de ocultar automaticamente enquanto a dock roda.
 - Por enquanto há um botão por janela; o agrupamento por app vem com os apps fixados (etapa 3).
+- O recorte arredondado do vidro é feito por região de janela, que não tem antisserrilhamento: em telas com pouca escala os cantos podem ficar levemente serrilhados.
 
 ## Estrutura
 
@@ -72,6 +88,9 @@ src/WindowsDock/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia
     Native.cs             P/Invoke
-  Themes/Dock.xaml        estilos
+  Theming/
+    ThemeManager.cs       tema claro/escuro e cor de destaque do Windows
+    Glass.cs              vidro fosco (acrílico) recortado em cantos arredondados
+  Themes/Dock.xaml        pincéis e estilos (botões, menus, tooltips, pop-ups)
 docs/SPEC.md              especificação
 ```

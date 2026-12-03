@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using ManagedShell;
 using ManagedShell.Common.Enums;
 using WindowsDock.Shell;
+using WindowsDock.Theming;
 
 namespace WindowsDock;
 
@@ -27,6 +28,8 @@ public partial class App : Application
 
         if (TaskbarController.HasSavedState)
             Log.Info("A execução anterior não restaurou a taskbar; o estado original salvo será mantido");
+
+        ThemeManager.Initialize(Resources);
 
         var config = ShellManager.DefaultShellConfig;
         config.TaskIconSize = IconSize.Large;

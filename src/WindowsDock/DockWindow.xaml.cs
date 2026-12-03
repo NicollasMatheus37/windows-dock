@@ -1,12 +1,15 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
+using System.Windows.Threading;
 using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.WindowsTasks;
 using WindowsDock.Shell;
+using WindowsDock.Theming;
 using NotifyIcon = ManagedShell.WindowsTray.NotifyIcon;
 
 namespace WindowsDock;
@@ -30,7 +33,65 @@ public partial class DockWindow : AppBarWindow
         TaskList.ItemsSource = shell.Tasks.GroupedWindows;
         PinnedTrayList.ItemsSource = shell.NotificationArea.PinnedIcons;
         HiddenTrayList.ItemsSource = shell.NotificationArea.UnpinnedIcons;
+
+        _clockTimer = new DispatcherTimer(DispatcherPriority.Normal);
+        _clockTimer.Tick += (_, _) => UpdateClock();
+        UpdateClock();
     }
+
+    protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        switch (msg)
+        {
+            case Native.WM_SETTINGCHANGE when lParam != IntPtr.Zero &&
+                                              Marshal.PtrToStringUni(lParam) == "ImmersiveColorSet":
+            case Native.WM_DWMCOLORIZATIONCOLORCHANGED:
+                // Vem em rajadas; atualiza uma vez só, depois que elas passarem.
+                if (!_themeRefreshPending)
+                {
+                    _themeRefreshPending = true;
+                    Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+                    {
+                        _themeRefreshPending = false;
+                        ThemeManager.Refresh();
+                    });
+                }
+                break;
+
+            case Native.WM_SETTINGCHANGE:
+            case Native.WM_TIMECHANGE:
+                // Mudança de fuso, de formato regional ou de hora do sistema.
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+                {
+                    CultureInfo.CurrentCulture.ClearCachedData();
+                    UpdateClock();
+                });
+                break;
+        }
+
+        return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
+    }
+
+    // ── Relógio ─────────────────────────────────────────────────────────────
+
+    private readonly DispatcherTimer _clockTimer;
+    private bool _themeRefreshPending;
+
+    private void UpdateClock()
+    {
+        DateTime now = DateTime.Now;
+        ClockTime.Text = now.ToString("HH:mm", CultureInfo.CurrentCulture); // sempre 24 h
+        ClockDate.Text = now.ToString("d", CultureInfo.CurrentCulture);
+        ClockButton.ToolTip = now.ToString("D", CultureInfo.CurrentCulture);
+
+        // Agenda o próximo tique para a virada do minuto.
+        _clockTimer.Stop();
+        _clockTimer.Interval = TimeSpan.FromSeconds(60 - now.Second) - TimeSpan.FromMilliseconds(now.Millisecond)
+                               + TimeSpan.FromMilliseconds(50);
+        _clockTimer.Start();
+    }
+
+    private void ClockButton_Click(object sender, RoutedEventArgs e) => ShellHelper.ShowNotificationCenter();
 
     protected override void OnSourceInitialized(object sender, EventArgs e)
     {
