@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <PackageReference Include="ManagedShell" Version="0.0.374" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

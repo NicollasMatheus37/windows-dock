@@ -147,6 +147,15 @@ public sealed class AppItem : DockItem, IDisposable
             window.BringToFront();
     }
 
+    /// <summary>Traz a janela para a frente (sem minimizar se já estiver em foco); abre o app se não houver.</summary>
+    public void Show()
+    {
+        if (_windows.Count == 0)
+            Launch();
+        else
+            (_windows.FirstOrDefault(w => w.State == ApplicationWindow.WindowState.Active) ?? _windows[0]).BringToFront();
+    }
+
     internal void SetWindows(IReadOnlyList<ApplicationWindow> windows)
     {
         bool hadIconFromWindow = _shellItem is not { Loaded: true };

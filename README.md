@@ -11,7 +11,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | 1 | Esqueleto: barra na base, taskbar oculta, Iniciar, janelas abertas e bandeja | ✅ |
 | 2 | Visual: vidro fosco, tema claro/escuro, relógio | ✅ |
 | 3 | Apps fixados, separadores e pastas | ✅ |
-| 4 | Configurações rápidas e mídia | — |
+| 4 | Configurações rápidas e mídia | ✅ |
 | 5 | Clima e desempenho | — |
 | 6 | Google Calendar | — |
 | 7 | Uso do Claude | — |
@@ -68,6 +68,30 @@ Nesse modo forçado, os ícones de sistema da bandeja (volume, bateria) continua
 
 O layout fica em `%LOCALAPPDATA%\WindowsDock\dock.json`. Para reimportar os fixados da taskbar, feche a dock e apague esse arquivo.
 
+## Mídia
+
+- **Na barra**: capa, título e artista do que está tocando, com os botões anterior, reproduzir/pausar e próxima. O widget some quando nada está tocando.
+- **Fonte**: os controles de mídia do Windows (`GlobalSystemMediaTransportControlsSessionManager`), os mesmos do pop-up de volume. Funciona com Spotify, navegadores, Media Player etc.
+- **Clique na capa**: traz o player para a frente, ou o abre se não estiver aberto.
+
+## Configurações rápidas
+
+O botão ao lado da bandeja mostra os ícones de rede, volume e bateria. Os ícones equivalentes do Windows são escondidos da bandeja para não aparecerem duas vezes. Rolar a rodinha do mouse sobre o botão muda o volume; clicar abre o pop-up.
+
+| Item | Como funciona |
+| --- | --- |
+| Wi-Fi | Liga/desliga o rádio. A seta abre a lista de redes, onde dá para conectar (pedindo a senha quando a rede não está salva) e desconectar. |
+| Bluetooth | Liga/desliga o rádio. A seta lista os dispositivos pareados; conectar e desconectar abre as Configurações, porque o Windows não oferece API para isso. |
+| Modo avião | Pela API interna de gerenciamento de rádios do Windows, a mesma das configurações rápidas dele. |
+| Acessibilidade | Lista com Lupa, Narrador, Teclado virtual e Teclas de aderência. |
+| Economia de energia | Mostra se está ligada. O clique abre a página nas Configurações, porque o Windows não permite que outros apps a liguem. |
+| Legendas ao vivo | Abre/fecha o app de legendas do Windows. |
+| Brilho | Controla o monitor principal (onde fica a dock): por DDC/CI em monitor externo ou pelo WMI na tela do notebook. Some se o monitor não aceitar. |
+| Volume | Volume e mudo da saída padrão. A seta lista as saídas de som e troca a padrão. |
+| Rodapé | Bateria e tempo restante; **Editar** (ocultar/mostrar botões) e atalho para as Configurações do Windows. |
+
+Os botões ocultos em **Editar** ficam salvos em `%LOCALAPPDATA%\WindowsDock\settings.json`.
+
 ## Como a taskbar do Windows é ocultada e restaurada
 
 Para a área de trabalho não continuar reservada pela taskbar oculta, a dock liga o "ocultar automaticamente" da taskbar, que é uma configuração persistente do Explorer. Por isso há várias camadas para garantir que ela sempre volte ao estado original:
@@ -92,6 +116,7 @@ Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - `dock.log`: log da dock e do watchdog
 - `dock.json`: layout da barra (apps fixados, separadores, pastas)
+- `settings.json`: preferências (por enquanto, os botões ocultos das configurações rápidas)
 - `Atalhos\`: cópias dos atalhos importados
 - `taskbar-state.txt`: estado original da taskbar; só existe enquanto ela está oculta pela dock
 
@@ -99,6 +124,8 @@ Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - "Ocultar automaticamente" é global no Windows: com vários monitores, as taskbars dos monitores secundários ficam em modo de ocultar automaticamente enquanto a dock roda.
 - A importação lê os atalhos da pasta `User Pinned\TaskBar`. Apps da Store fixados sem atalho nessa pasta, que o Windows guarda só no registro, não são importados; fixe-os pela dock com o app aberto.
+- Na lista de redes Wi-Fi, o Windows 11 só mostra as redes próximas se o acesso à localização estiver liberado para apps da área de trabalho.
+- Apps como o FxSound se mantêm como saída de som padrão: a troca feita pela dock é desfeita por eles logo em seguida.
 - O recorte arredondado do vidro é feito por região de janela, que não tem antisserrilhamento: em telas com pouca escala os cantos podem ficar levemente serrilhados.
 
 ## Estrutura
@@ -109,6 +136,20 @@ src/WindowsDock/
   App.xaml(.cs)           ciclo de vida, ManagedShell, tratamento de erros
   DockWindow.xaml(.cs)    a barra (AppBar do ManagedShell)
   DockWindow.Items.cs     cliques, menus e área de soltar dos itens da barra
+  DockWindow.Widgets.cs   widget de mídia e botão de configurações rápidas
+  Services/
+    AudioService.cs       volume, mudo e saída de som (Core Audio)
+    BrightnessService.cs  brilho por DDC/CI ou WMI
+    RadioService.cs       Wi-Fi, Bluetooth e Modo avião
+    NetworkService.cs     conexão atual e redes Wi-Fi
+    BluetoothService.cs   dispositivos pareados
+    PowerService.cs       bateria e Economia de energia
+    AccessibilityService.cs Lupa, Narrador, Teclado virtual, Teclas de aderência, Legendas ao vivo
+    MediaService.cs       mídia tocando agora
+  QuickSettings/
+    QuickSettingsModel.cs botões e estado das configurações rápidas
+  Settings/DockSettings.cs settings.json
+  Controls/SwitchButton.cs interruptor que segue o estado do sistema
   Dock/
     DockModel.cs          itens da barra, ligação janela → app, operações e salvamento
     DockItems.cs          AppItem, SeparatorItem, FolderItem
@@ -119,6 +160,7 @@ src/WindowsDock/
   Flyouts/
     Flyout.cs             base dos pop-ups (janela de vidro acima da barra)
     FolderFlyout.xaml(.cs) pop-up de pasta
+    QuickSettingsFlyout.xaml(.cs) pop-up de configurações rápidas
   Shell/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia

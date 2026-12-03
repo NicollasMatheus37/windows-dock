@@ -10,6 +10,8 @@ using ManagedShell.Common.Helpers;
 using ManagedShell.WindowsTasks;
 using WindowsDock.Dock;
 using WindowsDock.Flyouts;
+using WindowsDock.QuickSettings;
+using WindowsDock.Services;
 using WindowsDock.Shell;
 using WindowsDock.Theming;
 using NotifyIcon = ManagedShell.WindowsTray.NotifyIcon;
@@ -25,6 +27,8 @@ public partial class DockWindow : AppBarWindow, IDropSurface
 
     public DockModel Model { get; }
     public DragController Drag { get; }
+    public QuickSettingsModel QuickSettings { get; }
+    public MediaService Media { get; }
 
     public event EventHandler? ExitRequested;
 
@@ -42,6 +46,12 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         TaskList.ItemsSource = Model.Items;
         PinnedTrayList.ItemsSource = shell.NotificationArea.PinnedIcons;
         HiddenTrayList.ItemsSource = shell.NotificationArea.UnpinnedIcons;
+
+        QuickSettings = new QuickSettingsModel(Dispatcher);
+        QuickSettingsButton.DataContext = QuickSettings;
+        Media = new MediaService(Dispatcher);
+        MediaWidget.DataContext = Media;
+        Closed += (_, _) => QuickSettings.Dispose();
 
         _clockTimer = new DispatcherTimer(DispatcherPriority.Normal);
         _clockTimer.Tick += (_, _) => UpdateClock();

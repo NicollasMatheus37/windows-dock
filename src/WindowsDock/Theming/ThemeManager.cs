@@ -67,6 +67,8 @@ internal static class ThemeManager
             Set("MenuHover", 0x0F, 0x00, 0x00, 0x00);
             Set("FolderBackground", 0x1A, 0x00, 0x00, 0x00);
             Set("ToolTipBackground", 0xFF, 0xF9, 0xF9, 0xF9);
+            Set("TileBackground", 0xB3, 0xFF, 0xFF, 0xFF);
+            Set("FooterBackground", 0x0D, 0x00, 0x00, 0x00);
         }
         else
         {
@@ -83,9 +85,14 @@ internal static class ThemeManager
             Set("MenuHover", 0x14, 0xFF, 0xFF, 0xFF);
             Set("FolderBackground", 0x26, 0xFF, 0xFF, 0xFF);
             Set("ToolTipBackground", 0xFF, 0x2C, 0x2C, 0x2C);
+            Set("TileBackground", 0x14, 0xFF, 0xFF, 0xFF);
+            Set("FooterBackground", 0x26, 0x00, 0x00, 0x00);
         }
 
         SetBrush("DockAccent", accent);
+        // Texto sobre a cor de destaque (botões ligados): preto ou branco, o que contrastar mais.
+        double luminance = (0.2126 * accent.R + 0.7152 * accent.G + 0.0722 * accent.B) / 255;
+        SetBrush("AccentForeground", luminance > 0.5 ? Color.FromArgb(0xE4, 0, 0, 0) : Colors.White);
         Log.Info($"Tema aplicado: {(IsLight ? "claro" : "escuro")}, destaque #{accent.R:X2}{accent.G:X2}{accent.B:X2}");
         Changed?.Invoke(null, EventArgs.Empty);
     }

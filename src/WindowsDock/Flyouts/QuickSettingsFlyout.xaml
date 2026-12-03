@@ -1,0 +1,405 @@
+<flyouts:Flyout x:Class="WindowsDock.Flyouts.QuickSettingsFlyout"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:flyouts="clr-namespace:WindowsDock.Flyouts"
+                xmlns:qs="clr-namespace:WindowsDock.QuickSettings"
+                xmlns:services="clr-namespace:WindowsDock.Services"
+                xmlns:controls="clr-namespace:WindowsDock.Controls"
+                Title="Configurações rápidas">
+
+    <flyouts:Flyout.Resources>
+        <!-- Botão das configurações rápidas: ícone (liga/desliga), seta opcional e nome embaixo. -->
+        <DataTemplate x:Key="TileTemplate" DataType="{x:Type qs:QuickTile}">
+            <Grid Width="112" Margin="0,0,0,10" Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}">
+                <StackPanel x:Name="Body">
+                    <Border x:Name="Box" Height="48" CornerRadius="6" BorderThickness="1"
+                            Background="{DynamicResource TileBackground}" BorderBrush="{DynamicResource DockBorder}"
+                            ToolTip="{Binding ToolTip}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="MainPart" Style="{StaticResource DockButtonStyle}" Click="Tile_Click"
+                                    Foreground="{DynamicResource DockForeground}">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="16" />
+                            </Button>
+                            <Border x:Name="Divider" Grid.Column="1" Width="1" Margin="0,10" HorizontalAlignment="Left"
+                                    Background="{DynamicResource DockBorder}" Visibility="Collapsed" />
+                            <Button x:Name="ChevronPart" Grid.Column="1" Width="36" Margin="1,0,0,0"
+                                    Style="{StaticResource DockButtonStyle}" Click="TileChevron_Click"
+                                    Foreground="{DynamicResource DockForeground}" Visibility="Collapsed"
+                                    ToolTip="Mais opções">
+                                <TextBlock Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding Label}" FontSize="11" Margin="2,6,2,0" HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <!-- Modo Editar: ocultar / mostrar -->
+                <Button x:Name="EditBadge" Width="22" Height="22" Margin="0,-7,-7,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Click="TileEditBadge_Click" Focusable="False" Visibility="Collapsed"
+                        ToolTip="Ocultar">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border CornerRadius="11" Background="{DynamicResource ToolTipBackground}"
+                                    BorderBrush="{DynamicResource DockBorder}" BorderThickness="1">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <TextBlock x:Name="BadgeGlyph" Text="&#xE738;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                               Foreground="{DynamicResource DockForeground}" />
+                </Button>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsOn}" Value="True">
+                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource DockAccent}" />
+                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource DockAccent}" />
+                    <Setter TargetName="MainPart" Property="Foreground" Value="{DynamicResource AccentForeground}" />
+                    <Setter TargetName="ChevronPart" Property="Foreground" Value="{DynamicResource AccentForeground}" />
+                    <Setter TargetName="Divider" Property="Background" Value="{DynamicResource AccentForeground}" />
+                    <Setter TargetName="Divider" Property="Opacity" Value="0.3" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding HasPage}" Value="True" />
+                        <Condition Binding="{Binding ToggleOpensPage}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Divider" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="ChevronPart" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                    <Setter TargetName="EditBadge" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Box" Property="IsHitTestVisible" Value="False" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                    <Setter TargetName="Body" Property="Opacity" Value="0.4" />
+                    <Setter TargetName="EditBadge" Property="ToolTip" Value="Mostrar" />
+                    <Setter TargetName="BadgeGlyph" Property="Text" Value="&#xE710;" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Cabeçalho das páginas internas: voltar + título (+ interruptor). -->
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+
+        <Style x:Key="IconText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="FooterLink" TargetType="Button" BasedOn="{StaticResource DockButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+    </flyouts:Flyout.Resources>
+
+    <Border Style="{StaticResource FlyoutCardStyle}" Padding="0">
+        <Grid Width="372">
+            <!-- ═══ Página principal ═══ -->
+            <StackPanel x:Name="MainPage">
+                <StackPanel Margin="16,18,16,8">
+                    <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemWidth="113" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <!-- Brilho -->
+                    <Grid Margin="0,8,0,0" Visibility="{Binding Brightness.IsAvailable, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE706;" Style="{StaticResource IconText}" HorizontalAlignment="Center" />
+                        <Slider Grid.Column="1" Value="{Binding Brightness.Brightness}" Margin="4,0"
+                                ToolTip="{Binding Brightness.Brightness}" />
+                    </Grid>
+
+                    <!-- Volume -->
+                    <Grid Margin="0,10,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource DockButtonStyle}" Height="32" Click="Mute_Click"
+                                ToolTip="Ativar/desativar o som">
+                            <TextBlock Text="{Binding Audio.Glyph}" Style="{StaticResource IconText}" />
+                        </Button>
+                        <Slider Grid.Column="1" Value="{Binding Audio.Volume}" Margin="4,0"
+                                IsEnabled="{Binding Audio.HasDevice}" ToolTip="{Binding Audio.Volume}" />
+                        <Button Grid.Column="2" Style="{StaticResource DockButtonStyle}" Height="32"
+                                Click="AudioOutput_Click" ToolTip="Escolher a saída de som">
+                            <TextBlock Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Rodapé: bateria, Editar, Configurações -->
+                <Border Background="{DynamicResource FooterBackground}" CornerRadius="0,0,8,8" Padding="12,6">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource DockButtonStyle}" Padding="8,6" HorizontalAlignment="Left"
+                                Visibility="{Binding Power.HasBattery, Converter={StaticResource BoolToVis}}"
+                                Click="Battery_Click" ToolTip="Configurações de energia e bateria">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Power.Glyph}" Style="{StaticResource IconText}" />
+                                <TextBlock Text="{Binding Power.Summary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="EditButton" Grid.Column="1" Style="{StaticResource DockButtonStyle}"
+                                Width="36" Height="32" Click="Edit_Click" ToolTip="Editar configurações rápidas">
+                            <TextBlock x:Name="EditGlyph" Text="&#xE70F;" Style="{StaticResource IconText}" FontSize="14" />
+                        </Button>
+                        <Button Grid.Column="2" Style="{StaticResource DockButtonStyle}" Width="36" Height="32"
+                                Click="Settings_Click" ToolTip="Configurações do Windows">
+                            <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="14" />
+                        </Button>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- ═══ Wi-Fi ═══ -->
+            <StackPanel x:Name="WifiPage" Margin="12" Visibility="Collapsed">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource DockButtonStyle}" Width="32" Height="32" Click="Back_Click" ToolTip="Voltar">
+                        <TextBlock Text="&#xE72B;" Style="{StaticResource IconText}" FontSize="14" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="Wi-Fi" Style="{StaticResource PageTitle}" />
+                    <Button Grid.Column="2" Style="{StaticResource DockButtonStyle}" Width="32" Height="32" Margin="0,0,8,0"
+                            Click="WifiRescan_Click" ToolTip="Procurar redes de novo"
+                            IsEnabled="{Binding Network.IsScanning, Converter={StaticResource InverseBool}}">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="13" />
+                    </Button>
+                    <controls:SwitchButton Grid.Column="3" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center"
+                                  IsChecked="{Binding Radios.WifiOn, Mode=OneWay}" Click="WifiSwitch_Click" />
+                </Grid>
+
+                <TextBlock Text="Procurando redes…" Margin="10,4" Foreground="{DynamicResource DockSecondaryForeground}"
+                           Visibility="{Binding Network.IsScanning, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding Network.ScanMessage}" Margin="10,4" TextWrapping="Wrap"
+                           Foreground="{DynamicResource DockSecondaryForeground}"
+                           Visibility="{Binding Network.ScanMessage, Converter={StaticResource NotEmptyToVis}}" />
+
+                <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" Focusable="False"
+                              Visibility="{Binding Radios.WifiOn, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl ItemsSource="{Binding Network.Networks}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type services:WifiNetwork}">
+                                <Border x:Name="Row" CornerRadius="6" Margin="0,1">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource RowButtonStyle}" Click="WifiNetwork_Click">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid Width="20">
+                                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" />
+                                                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="8"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,2"
+                                                               Visibility="{Binding IsSecure, Converter={StaticResource BoolToVis}}" />
+                                                </Grid>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                                    <TextBlock Text="{Binding Ssid}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Status}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource DockSecondaryForeground}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+
+                                        <!-- Expandido: senha e Conectar/Desconectar -->
+                                        <StackPanel Margin="42,2,10,10" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                                            <PasswordBox x:Name="Password" Margin="0,0,0,8" Visibility="Collapsed"
+                                                         KeyDown="WifiPassword_KeyDown" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button x:Name="ConnectButton" Content="Conectar"
+                                                        Style="{StaticResource AccentActionButtonStyle}" Click="WifiConnect_Click" />
+                                                <Button x:Name="DisconnectButton" Content="Desconectar" Visibility="Collapsed"
+                                                        Style="{StaticResource ActionButtonStyle}" Click="WifiDisconnect_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource DockActive}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter TargetName="ConnectButton" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="DisconnectButton" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="NeedsPassword">
+                                        <Setter TargetName="Password" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Failed">
+                                        <Setter TargetName="Password" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Connecting">
+                                        <Setter TargetName="ConnectButton" Property="IsEnabled" Value="False" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <Button Style="{StaticResource FooterLink}" Content="Mais configurações de Wi-Fi"
+                        Tag="ms-settings:network-wifi" Click="SettingsLink_Click" />
+            </StackPanel>
+
+            <!-- ═══ Bluetooth ═══ -->
+            <StackPanel x:Name="BluetoothPage" Margin="12" Visibility="Collapsed">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource DockButtonStyle}" Width="32" Height="32" Click="Back_Click" ToolTip="Voltar">
+                        <TextBlock Text="&#xE72B;" Style="{StaticResource IconText}" FontSize="14" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="Bluetooth" Style="{StaticResource PageTitle}" />
+                    <controls:SwitchButton Grid.Column="2" Style="{StaticResource SwitchStyle}" VerticalAlignment="Center"
+                                  IsChecked="{Binding Radios.BluetoothOn, Mode=OneWay}" Click="BluetoothSwitch_Click" />
+                </Grid>
+
+                <TextBlock Text="{Binding Bluetooth.Message}" Margin="10,4" TextWrapping="Wrap"
+                           Foreground="{DynamicResource DockSecondaryForeground}"
+                           Visibility="{Binding Bluetooth.Message, Converter={StaticResource NotEmptyToVis}}" />
+
+                <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Bluetooth.Devices}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type services:BluetoothDeviceItem}">
+                                <Button Style="{StaticResource RowButtonStyle}" Margin="0,1"
+                                        Tag="ms-settings:bluetooth" Click="SettingsLink_Click"
+                                        ToolTip="Conectar ou desconectar nas Configurações">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="&#xE702;" Style="{StaticResource IconText}" />
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Status}" FontSize="11"
+                                                       Foreground="{DynamicResource DockSecondaryForeground}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <Button Style="{StaticResource FooterLink}" Content="Mais configurações de Bluetooth"
+                        Tag="ms-settings:bluetooth" Click="SettingsLink_Click" />
+            </StackPanel>
+
+            <!-- ═══ Acessibilidade ═══ -->
+            <StackPanel x:Name="AccessibilityPage" Margin="12" Visibility="Collapsed">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource DockButtonStyle}" Width="32" Height="32" Click="Back_Click" ToolTip="Voltar">
+                        <TextBlock Text="&#xE72B;" Style="{StaticResource IconText}" FontSize="14" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="Acessibilidade" Style="{StaticResource PageTitle}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Accessibility.Features}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type services:AccessibilityFeature}">
+                            <Button Style="{StaticResource RowButtonStyle}" Margin="0,1" Click="AccessibilityFeature_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="2" Style="{StaticResource SwitchStyle}" IsHitTestVisible="False"
+                                                  IsChecked="{Binding IsOn, Mode=OneWay}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Style="{StaticResource FooterLink}" Content="Mais configurações de acessibilidade"
+                        Tag="ms-settings:easeofaccess" Click="SettingsLink_Click" />
+            </StackPanel>
+
+            <!-- ═══ Saída de som ═══ -->
+            <StackPanel x:Name="AudioOutputPage" Margin="12" Visibility="Collapsed">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource DockButtonStyle}" Width="32" Height="32" Click="Back_Click" ToolTip="Voltar">
+                        <TextBlock Text="&#xE72B;" Style="{StaticResource IconText}" FontSize="14" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="Saída de som" Style="{StaticResource PageTitle}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Audio.Outputs}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type services:AudioOutput}">
+                            <Button x:Name="Row" Style="{StaticResource RowButtonStyle}" Margin="0,1" Click="AudioOutputItem_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Check" Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="13"
+                                               Foreground="{DynamicResource DockAccent}" Visibility="Hidden" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0,0,0"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                    <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource DockActive}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Style="{StaticResource FooterLink}" Content="Mais configurações de som"
+                        Tag="ms-settings:sound" Click="SettingsLink_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</flyouts:Flyout>
