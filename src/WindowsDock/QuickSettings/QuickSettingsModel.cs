@@ -77,7 +77,7 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         Bluetooth = new BluetoothService();
         Power = new PowerService(dispatcher);
         Accessibility = new AccessibilityService();
-        NightLight = new NightLightService();
+        NightLight = new NightLightService(dispatcher);
         Hotspot = new HotspotService(dispatcher);
         NearbySharing = new NearbySharingService();
         Updates = new WindowsUpdateService(dispatcher);

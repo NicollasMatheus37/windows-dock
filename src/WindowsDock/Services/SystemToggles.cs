@@ -7,23 +7,31 @@ using WindowsDock.Dock;
 namespace WindowsDock.Services;
 
 /// <summary>
-/// Luz noturna. O Windows não tem API pública para ela: o estado fica em blobs do CloudStore
-/// do usuário, que o próprio Windows observa e aplica quando mudam. Há um blob geral
-/// (default$...bluelightreductionstate) e, nas versões recentes, um por monitor
-/// ({guid}$...bluelightreductionstateperdevice), que é o que vale; a dock grava todos.
-///
-/// Formato: 43 42 01 00 | 0A 02 01 00 2A 06 | carimbo de tempo (varint, segundos Unix) |
-/// 2A 2B 0E | tamanho do conteúdo | 43 42 01 00 | [10 00 se ligada] | resto. O carimbo
-/// precisa ser o horário atual para o Windows aceitar a mudança.
+/// Luz noturna, pelo mesmo controle que o botão das configurações rápidas do Windows usa
+/// (SystemSettings_Display_BlueLight_ManualToggleQuickAction, em SettingsHandlers_Display.dll).
+/// Gravar o estado no CloudStore do registro não funciona nas versões recentes: o Windows
+/// guarda o estado num serviço e nem relê o registro.
 /// </summary>
 public sealed class NightLightService : ObservableObject
 {
-    private const string StoreKey = @"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current";
-    private const string StateName = "windows.data.bluelightreduction.bluelightreductionstate";
-    private const string PerDeviceName = "windows.data.bluelightreduction.bluelightreductionstateperdevice";
+    private const string SettingId = "SystemSettings_Display_BlueLight_ManualToggleQuickAction";
 
-    private static readonly byte[] Magic = { 0x43, 0x42, 0x01, 0x00 };
-    private static readonly byte[] OnMarker = { 0x10, 0x00 };
+    private readonly Dispatcher _dispatcher;
+    private readonly WindowsSettingItem? _setting;
+
+    public NightLightService(Dispatcher dispatcher)
+    {
+        _dispatcher = dispatcher;
+        _setting = WindowsSettingItem.TryCreate(SettingId);
+        if (_setting is not null && _setting.Type != 3)
+        {
+            Log.Info($"Luz noturna: tipo inesperado ({_setting.Type}); botão desativado");
+            _setting = null;
+        }
+        IsAvailable = _setting is not null;
+        // O item ainda está carregando; o valor certo aparece em seguida.
+        RefreshLater(TimeSpan.FromSeconds(1));
+    }
 
     private bool _isAvailable;
     public bool IsAvailable { get => _isAvailable; private set => Set(ref _isAvailable, value); }
@@ -31,151 +39,50 @@ public sealed class NightLightService : ObservableObject
     private bool _isOn;
     public bool IsOn { get => _isOn; private set => Set(ref _isOn, value); }
 
-    public NightLightService() => Refresh();
-
-    /// <summary>Um blob de estado: onde fica e as posições que interessam.</summary>
-    private sealed record Blob(string KeyPath, string ValueKey, byte[] Data, int TimeStart, int TimeEnd, int LengthIndex, int ContentStart, bool PerDevice)
-    {
-        public bool IsOn => Data.Length >= ContentStart + 2 && Data[ContentStart] == OnMarker[0] && Data[ContentStart + 1] == OnMarker[1];
-        public long Time => ReadVarint(Data, TimeStart);
-    }
-
-    /// <summary>Blobs de estado da Luz noturna: os por monitor primeiro, o geral por último.</summary>
-    private static List<Blob> ReadBlobs()
-    {
-        var blobs = new List<Blob>();
-        using var store = Registry.CurrentUser.OpenSubKey(StoreKey);
-        if (store is null)
-            return blobs;
-
-        foreach (string name in store.GetSubKeyNames())
-        {
-            bool perDevice = name.EndsWith("$" + PerDeviceName, StringComparison.OrdinalIgnoreCase);
-            if (!perDevice && !name.EndsWith("$" + StateName, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            string valueKey = perDevice ? PerDeviceName : StateName;
-            using var key = store.OpenSubKey($@"{name}\{valueKey}");
-            if (key?.GetValue("Data") is byte[] data && Parse($@"{StoreKey}\{name}\{valueKey}", valueKey, data, perDevice) is { } blob)
-                blobs.Add(blob);
-        }
-        return blobs.OrderByDescending(b => b.PerDevice).ToList();
-    }
-
-    private static Blob? Parse(string keyPath, string valueKey, byte[] data, bool perDevice)
-    {
-        // 43 42 01 00 0A 02 01 00 2A 06 <varint> 2A 2B 0E <len> 43 42 01 00 ...
-        if (data.Length < 24 || !StartsWith(data, 0, Magic) || data[8] != 0x2A || data[9] != 0x06)
-            return null;
-        int timeEnd = 10;
-        while (timeEnd < data.Length && (data[timeEnd] & 0x80) != 0)
-            timeEnd++;
-        timeEnd++; // último byte do varint
-        int lengthIndex = timeEnd + 3;
-        int contentStart = lengthIndex + 1 + Magic.Length;
-        if (contentStart + 2 > data.Length || data[timeEnd] != 0x2A || data[timeEnd + 1] != 0x2B || data[timeEnd + 2] != 0x0E ||
-            !StartsWith(data, lengthIndex + 1, Magic))
-        {
-            Log.Info($"Luz noturna: formato desconhecido em {valueKey}");
-            return null;
-        }
-        return new Blob(keyPath, valueKey, data, 10, timeEnd, lengthIndex, contentStart, perDevice);
-    }
-
     public void Refresh()
     {
+        if (_setting is null || _setting.IsUpdating)
+            return;
         try
         {
-            var blobs = ReadBlobs();
-            IsAvailable = blobs.Count > 0;
-            // Vale o estado gravado por último.
-            IsOn = blobs.Count > 0 && blobs.MaxBy(b => b.Time)!.IsOn;
+            if (_setting.GetBool() is bool on)
+                IsOn = on;
         }
         catch (Exception ex)
         {
             Log.Error("Falha ao ler a Luz noturna", ex);
-            IsAvailable = false;
         }
     }
 
     public void Toggle()
     {
+        if (_setting is null)
+            return;
         try
         {
-            var blobs = ReadBlobs();
-            if (blobs.Count == 0)
-                return;
-
-            bool turnOn = !blobs.MaxBy(b => b.Time)!.IsOn;
-            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            foreach (var blob in blobs)
+            bool turnOn = !(_setting.GetBool() ?? IsOn);
+            if (_setting.SetBool(turnOn))
             {
-                using var key = Registry.CurrentUser.OpenSubKey(blob.KeyPath, writable: true);
-                key?.SetValue("Data", Rewrite(blob, turnOn, now), RegistryValueKind.Binary);
+                IsOn = turnOn;
+                Log.Info($"Luz noturna {(turnOn ? "ligada" : "desligada")}");
             }
-            IsOn = turnOn;
-            Log.Info($"Luz noturna {(turnOn ? "ligada" : "desligada")} ({blobs.Count} blob(s))");
         }
         catch (Exception ex)
         {
             Log.Error("Falha ao alternar a Luz noturna", ex);
         }
+        RefreshLater(TimeSpan.FromSeconds(1.5));
     }
 
-    private static byte[] Rewrite(Blob blob, bool turnOn, long now)
+    private void RefreshLater(TimeSpan delay)
     {
-        var bytes = new List<byte>(blob.Data);
-        if (turnOn && !blob.IsOn)
+        var timer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = delay };
+        timer.Tick += (_, _) =>
         {
-            bytes.InsertRange(blob.ContentStart, OnMarker);
-            bytes[blob.LengthIndex] = (byte)(bytes[blob.LengthIndex] + OnMarker.Length);
-        }
-        else if (!turnOn && blob.IsOn)
-        {
-            bytes.RemoveRange(blob.ContentStart, OnMarker.Length);
-            bytes[blob.LengthIndex] = (byte)(bytes[blob.LengthIndex] - OnMarker.Length);
-        }
-
-        // Carimbo de tempo novo (pode mudar de tamanho; o resto se desloca junto).
-        bytes.RemoveRange(blob.TimeStart, blob.TimeEnd - blob.TimeStart);
-        bytes.InsertRange(blob.TimeStart, WriteVarint(now));
-        return bytes.ToArray();
-    }
-
-    private static bool StartsWith(byte[] data, int index, byte[] prefix)
-    {
-        if (index + prefix.Length > data.Length)
-            return false;
-        for (int i = 0; i < prefix.Length; i++)
-        {
-            if (data[index + i] != prefix[i])
-                return false;
-        }
-        return true;
-    }
-
-    private static long ReadVarint(byte[] data, int index)
-    {
-        long value = 0;
-        for (int shift = 0; index < data.Length; shift += 7, index++)
-        {
-            value |= (long)(data[index] & 0x7F) << shift;
-            if ((data[index] & 0x80) == 0)
-                break;
-        }
-        return value;
-    }
-
-    private static byte[] WriteVarint(long value)
-    {
-        var bytes = new List<byte>();
-        do
-        {
-            byte b = (byte)(value & 0x7F);
-            value >>= 7;
-            bytes.Add(value != 0 ? (byte)(b | 0x80) : b);
-        } while (value != 0);
-        return bytes.ToArray();
+            timer.Stop();
+            Refresh();
+        };
+        timer.Start();
     }
 }
 
