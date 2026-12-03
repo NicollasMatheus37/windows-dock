@@ -24,6 +24,7 @@ internal static class Native
 
     public const int GWL_EXSTYLE = -20;
     public const int WS_EX_NOACTIVATE = 0x08000000;
+    public const int WS_EX_TOOLWINDOW = 0x00000080;
 
     public const uint WM_NULL = 0x0000;
     public const uint SMTO_BLOCK = 0x0001;

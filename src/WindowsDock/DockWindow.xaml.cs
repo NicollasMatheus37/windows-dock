@@ -8,18 +8,23 @@ using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.WindowsTasks;
+using WindowsDock.Dock;
+using WindowsDock.Flyouts;
 using WindowsDock.Shell;
 using WindowsDock.Theming;
 using NotifyIcon = ManagedShell.WindowsTray.NotifyIcon;
 
 namespace WindowsDock;
 
-public partial class DockWindow : AppBarWindow
+public partial class DockWindow : AppBarWindow, IDropSurface
 {
     /// <summary>Altura da barra (56) + margem inferior (8): espaço reservado na base da tela.</summary>
     public const double ReservedHeight = 56 + 8;
 
     private readonly ShellManager _shell;
+
+    public DockModel Model { get; }
+    public DragController Drag { get; }
 
     public event EventHandler? ExitRequested;
 
@@ -30,7 +35,11 @@ public partial class DockWindow : AppBarWindow
         _shell = shell;
         InitializeComponent();
 
-        TaskList.ItemsSource = shell.Tasks.GroupedWindows;
+        Model = new DockModel(shell.Tasks.GroupedWindows);
+        Drag = new DragController(Model);
+        Drag.AddSurface(this);
+        Drag.Clicked += Drag_Clicked;
+        TaskList.ItemsSource = Model.Items;
         PinnedTrayList.ItemsSource = shell.NotificationArea.PinnedIcons;
         HiddenTrayList.ItemsSource = shell.NotificationArea.UnpinnedIcons;
 
@@ -106,36 +115,6 @@ public partial class DockWindow : AppBarWindow
     // ── Iniciar ─────────────────────────────────────────────────────────────
 
     private void StartButton_Click(object sender, RoutedEventArgs e) => ShellHelper.ShowStartMenu();
-
-    // ── Janelas abertas ─────────────────────────────────────────────────────
-
-    private void TaskButton_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is not ApplicationWindow window)
-            return;
-
-        if (window.State == ApplicationWindow.WindowState.Active && window.CanMinimize)
-            window.Minimize();
-        else
-            window.BringToFront();
-    }
-
-    private void TaskButton_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not FrameworkElement element || element.DataContext is not ApplicationWindow window)
-            return;
-
-        e.Handled = true; // não abrir o menu da barra
-
-        var close = new MenuItem { Header = "Fechar janela" };
-        close.Click += (_, _) => window.Close();
-
-        var menu = new ContextMenu { PlacementTarget = element, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
-        menu.Items.Add(new MenuItem { Header = window.Title, IsEnabled = false });
-        menu.Items.Add(new Separator());
-        menu.Items.Add(close);
-        menu.IsOpen = true;
-    }
 
     // ── Bandeja do sistema ──────────────────────────────────────────────────
 

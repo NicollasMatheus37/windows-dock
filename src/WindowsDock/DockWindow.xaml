@@ -3,6 +3,7 @@
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:appbar="clr-namespace:ManagedShell.AppBar;assembly=ManagedShell.AppBar"
                      xmlns:theming="clr-namespace:WindowsDock.Theming"
+                     xmlns:dock="clr-namespace:WindowsDock.Dock"
                      Title="Windows Dock"
                      AllowsTransparency="True"
                      Background="Transparent"
@@ -24,6 +25,158 @@
                 <Image Source="{Binding Icon}" Width="16" Height="16"
                        RenderOptions.BitmapScalingMode="HighQuality" />
             </Border>
+        </DataTemplate>
+
+        <!-- Marcadores de onde o item arrastado vai cair (compartilhados pelos três tipos). -->
+        <Style x:Key="DropLineStyle" TargetType="Border">
+            <Setter Property="Width" Value="3" />
+            <Setter Property="CornerRadius" Value="1.5" />
+            <Setter Property="Margin" Value="-4,8" />
+            <Setter Property="Background" Value="{DynamicResource DockAccent}" />
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+
+        <!-- App fixado ou aberto -->
+        <DataTemplate DataType="{x:Type dock:AppItem}">
+            <Grid x:Name="Tile" Width="44" Height="44" Margin="2,0" Background="Transparent"
+                  ToolTip="{Binding ToolTip}"
+                  MouseLeftButtonDown="Tile_MouseLeftButtonDown"
+                  MouseMove="Tile_MouseMove"
+                  MouseLeftButtonUp="Tile_MouseLeftButtonUp"
+                  LostMouseCapture="Tile_LostMouseCapture"
+                  MouseRightButtonUp="Tile_MouseRightButtonUp"
+                  MouseUp="Tile_MouseUp">
+                <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
+                <Image Source="{Binding Icon}" Width="24" Height="24"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
+                        VerticalAlignment="Bottom" Margin="0,0,0,2"
+                        Background="{DynamicResource DockIndicator}" Visibility="Collapsed" />
+                <Border x:Name="DropInto" CornerRadius="6" BorderThickness="2"
+                        BorderBrush="{DynamicResource DockAccent}" Visibility="Collapsed" />
+                <Border x:Name="DropBefore" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Left" />
+                <Border x:Name="DropAfter" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Right" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                    <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="Indicator" Property="Width" Value="16" />
+                    <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource DockAccent}" />
+                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockActive}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsFlashing}" Value="True">
+                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockFlashing}" />
+                </DataTrigger>
+                <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockHover}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                    <Setter TargetName="Tile" Property="Opacity" Value="0.35" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="Before">
+                    <Setter TargetName="DropBefore" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="After">
+                    <Setter TargetName="DropAfter" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="Into">
+                    <Setter TargetName="DropInto" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Separador -->
+        <DataTemplate DataType="{x:Type dock:SeparatorItem}">
+            <Grid x:Name="Tile" Width="14" Height="44" Background="Transparent"
+                  ToolTip="Separador (arraste para mover)"
+                  MouseLeftButtonDown="Tile_MouseLeftButtonDown"
+                  MouseMove="Tile_MouseMove"
+                  MouseLeftButtonUp="Tile_MouseLeftButtonUp"
+                  LostMouseCapture="Tile_LostMouseCapture"
+                  MouseRightButtonUp="Tile_MouseRightButtonUp">
+                <Border x:Name="Line" Width="1" Height="24" Background="{DynamicResource DockIndicator}" Opacity="0.45" />
+                <Border x:Name="DropBefore" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Left" Margin="-2,8" />
+                <Border x:Name="DropAfter" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Right" Margin="-2,8" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Line" Property="Opacity" Value="0.9" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                    <Setter TargetName="Tile" Property="Opacity" Value="0.35" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="Before">
+                    <Setter TargetName="DropBefore" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="After">
+                    <Setter TargetName="DropAfter" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Pasta: miniaturas de até 4 apps -->
+        <DataTemplate DataType="{x:Type dock:FolderItem}">
+            <Grid x:Name="Tile" Width="44" Height="44" Margin="2,0" Background="Transparent"
+                  ToolTip="{Binding Name}"
+                  MouseLeftButtonDown="Tile_MouseLeftButtonDown"
+                  MouseMove="Tile_MouseMove"
+                  MouseLeftButtonUp="Tile_MouseLeftButtonUp"
+                  LostMouseCapture="Tile_LostMouseCapture"
+                  MouseRightButtonUp="Tile_MouseRightButtonUp">
+                <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
+                <Border Width="30" Height="30" CornerRadius="7" Background="{DynamicResource FolderBackground}">
+                    <ItemsControl ItemsSource="{Binding PreviewIcons}" Margin="3" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" Rows="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding}" Width="11" Height="11" Margin="0.5"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
+                        VerticalAlignment="Bottom" Margin="0,0,0,2"
+                        Background="{DynamicResource DockIndicator}" Visibility="Collapsed" />
+                <Border x:Name="DropInto" CornerRadius="6" BorderThickness="2"
+                        BorderBrush="{DynamicResource DockAccent}" Visibility="Collapsed" />
+                <Border x:Name="DropBefore" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Left" />
+                <Border x:Name="DropAfter" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Right" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                    <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="Indicator" Property="Width" Value="16" />
+                    <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource DockAccent}" />
+                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockActive}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsFlashing}" Value="True">
+                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockFlashing}" />
+                </DataTrigger>
+                <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockHover}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                    <Setter TargetName="Tile" Property="Opacity" Value="0.35" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="Before">
+                    <Setter TargetName="DropBefore" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="After">
+                    <Setter TargetName="DropAfter" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DropHint}" Value="Into">
+                    <Setter TargetName="DropInto" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
     </appbar:AppBarWindow.Resources>
 
@@ -74,7 +227,7 @@
                 </Grid>
             </Button>
 
-            <!-- 2. Janelas abertas -->
+            <!-- 2. Apps fixados, separadores, pastas e apps abertos -->
             <ScrollViewer Grid.Column="1"
                           HorizontalScrollBarVisibility="Hidden"
                           VerticalScrollBarVisibility="Disabled"
@@ -85,13 +238,6 @@
                             <StackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Style="{StaticResource TaskButtonStyle}"
-                                    Click="TaskButton_Click"
-                                    MouseRightButtonUp="TaskButton_MouseRightButtonUp" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
 

@@ -19,6 +19,7 @@
     <SolidColorBrush x:Key="DockAccent" Color="#FF4CC2FF" />
     <SolidColorBrush x:Key="DockFlashing" Color="#66FF9F1C" />
     <SolidColorBrush x:Key="MenuHover" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="FolderBackground" Color="#26FFFFFF" />
     <SolidColorBrush x:Key="ToolTipBackground" Color="#FF2C2C2C" />
 
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -56,45 +57,6 @@
         </Setter>
     </Style>
 
-    <!-- Botão de janela aberta: ícone + traço indicador (pequeno = aberto, maior na cor de destaque = em foco). -->
-    <Style x:Key="TaskButtonStyle" TargetType="Button">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="Width" Value="44" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Margin" Value="2,0" />
-        <Setter Property="ToolTip" Value="{Binding Title}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid Background="Transparent">
-                        <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
-                        <Image Source="{Binding Icon}" Width="24" Height="24"
-                               RenderOptions.BitmapScalingMode="HighQuality" />
-                        <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
-                                VerticalAlignment="Bottom" Margin="0,0,0,2"
-                                Background="{DynamicResource DockIndicator}" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <DataTrigger Binding="{Binding State}" Value="Active">
-                            <Setter TargetName="Indicator" Property="Width" Value="16" />
-                            <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource DockAccent}" />
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockActive}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Flashing">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockFlashing}" />
-                        </DataTrigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockHover}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource DockPressed}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <!-- Cartão de vidro dos pop-ups (abre acima do botão; a margem inferior o afasta da barra). -->
     <Style x:Key="PopupCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource PopupBackground}" />
@@ -105,6 +67,34 @@
         <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource DockForeground}" />
         <Setter Property="theming:Glass.IsEnabled" Value="True" />
+    </Style>
+
+    <!-- Cartão de vidro dos pop-ups em janela própria (Flyout). -->
+    <Style x:Key="FlyoutCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource PopupBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DockBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource DockForeground}" />
+        <Setter Property="theming:Glass.IsEnabled" Value="True" />
+    </Style>
+
+    <Style TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource DockForeground}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource DockForeground}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource DockAccent}" />
+        <Setter Property="FontFamily" Value="{StaticResource TextFont}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Background="{DynamicResource DockHover}" CornerRadius="4"
+                            BorderBrush="{DynamicResource DockAccent}" BorderThickness="0,0,0,2" Padding="6,3">
+                        <ScrollViewer x:Name="PART_ContentHost" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Menus de contexto no mesmo vidro. -->

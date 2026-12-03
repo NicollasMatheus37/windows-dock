@@ -10,7 +10,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | --- | --- | --- |
 | 1 | Esqueleto: barra na base, taskbar oculta, Iniciar, janelas abertas e bandeja | ✅ |
 | 2 | Visual: vidro fosco, tema claro/escuro, relógio | ✅ |
-| 3 | Apps fixados, separadores e pastas | — |
+| 3 | Apps fixados, separadores e pastas | ✅ |
 | 4 | Configurações rápidas e mídia | — |
 | 5 | Clima e desempenho | — |
 | 6 | Google Calendar | — |
@@ -46,6 +46,28 @@ $env:WINDOWSDOCK_THEME = 'light'   # ou 'dark'
 
 Nesse modo forçado, os ícones de sistema da bandeja (volume, bateria) continuam na cor do tema real do Windows, porque quem os desenha é o próprio Windows.
 
+## Apps fixados, separadores e pastas
+
+- **Primeira execução**: os apps fixados na taskbar do Windows são importados na ordem em que foram fixados. Os atalhos são copiados para `%LOCALAPPDATA%\WindowsDock\Atalhos`, porque o Windows apaga os originais quando um app é desafixado da taskbar dele.
+- **Fixados primeiro**: os apps fixados aparecem sempre, na ordem escolhida. Apps abertos que não estão fixados vêm depois deles.
+- **Indicadores**: um traço pequeno sob o ícone indica app aberto; um traço maior, na cor de destaque, indica a janela em foco.
+- **Cliques**:
+  - Clique abre o app, ou traz a janela para a frente. Se o app tem várias janelas, mostra a lista delas.
+  - Clique do meio abre uma nova instância.
+  - Clique direito abre o menu: Fixar/Desafixar, Adicionar separador, Fechar janela(s).
+- **Arrastar**:
+  - Arrastar um ícone reordena a barra.
+  - Soltar um app no meio de outro cria uma pasta.
+  - Soltar sobre uma pasta adiciona o app a ela.
+- **Separadores**: são adicionados pelo menu de clique direito e podem ser arrastados como os outros itens.
+- **Pastas**:
+  - O ícone mostra miniaturas de até 4 apps e o traço de aberto se algum app dentro dela estiver aberto.
+  - O clique abre um pop-up de vidro com a grade de apps e o botão **Renomear**.
+  - Arrastar um app para fora o tira da pasta. Uma pasta com um só app volta a ser esse app.
+- **Identificação das janelas**: cada janela é ligada a um app pelo AppUserModelID (apps da Store, PWAs do Chrome/Edge, apps que definem o próprio ID). Na falta dele, a ligação é feita pelo executável. Assim, o Chrome e um PWA do YouTube aparecem como ícones separados.
+
+O layout fica em `%LOCALAPPDATA%\WindowsDock\dock.json`. Para reimportar os fixados da taskbar, feche a dock e apague esse arquivo.
+
 ## Como a taskbar do Windows é ocultada e restaurada
 
 Para a área de trabalho não continuar reservada pela taskbar oculta, a dock liga o "ocultar automaticamente" da taskbar, que é uma configuração persistente do Explorer. Por isso há várias camadas para garantir que ela sempre volte ao estado original:
@@ -69,12 +91,14 @@ Sem estado salvo, ele deixa a taskbar sempre visível (desliga o "ocultar automa
 Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - `dock.log`: log da dock e do watchdog
+- `dock.json`: layout da barra (apps fixados, separadores, pastas)
+- `Atalhos\`: cópias dos atalhos importados
 - `taskbar-state.txt`: estado original da taskbar; só existe enquanto ela está oculta pela dock
 
 ## Limitações conhecidas
 
 - "Ocultar automaticamente" é global no Windows: com vários monitores, as taskbars dos monitores secundários ficam em modo de ocultar automaticamente enquanto a dock roda.
-- Por enquanto há um botão por janela; o agrupamento por app vem com os apps fixados (etapa 3).
+- A importação lê os atalhos da pasta `User Pinned\TaskBar`. Apps da Store fixados sem atalho nessa pasta, que o Windows guarda só no registro, não são importados; fixe-os pela dock com o app aberto.
 - O recorte arredondado do vidro é feito por região de janela, que não tem antisserrilhamento: em telas com pouca escala os cantos podem ficar levemente serrilhados.
 
 ## Estrutura
@@ -84,6 +108,17 @@ src/WindowsDock/
   Program.cs              ponto de entrada: dock, --watchdog, --restore-taskbar
   App.xaml(.cs)           ciclo de vida, ManagedShell, tratamento de erros
   DockWindow.xaml(.cs)    a barra (AppBar do ManagedShell)
+  DockWindow.Items.cs     cliques, menus e área de soltar dos itens da barra
+  Dock/
+    DockModel.cs          itens da barra, ligação janela → app, operações e salvamento
+    DockItems.cs          AppItem, SeparatorItem, FolderItem
+    AppIdentity.cs        identifica o app de uma janela (AUMID ou executável)
+    DragController.cs     arrastar e soltar entre a barra e as pastas
+    DockConfig.cs         dock.json
+    Shortcuts.cs          leitura de .lnk e importação dos fixados da taskbar
+  Flyouts/
+    Flyout.cs             base dos pop-ups (janela de vidro acima da barra)
+    FolderFlyout.xaml(.cs) pop-up de pasta
   Shell/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia

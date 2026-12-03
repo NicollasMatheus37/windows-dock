@@ -77,6 +77,24 @@ public partial class App : Application
 
         try
         {
+            _dock?.FlushSettings();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Falha ao salvar o layout", ex);
+        }
+
+        try
+        {
+            Flyouts.Flyout.CloseCurrent();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Falha ao fechar o pop-up", ex);
+        }
+
+        try
+        {
             if (_dock is not null)
             {
                 _dock.AllowClose = true;
@@ -129,10 +147,25 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    private readonly Queue<DateTime> _recentUiErrors = new();
+
+    /// <summary>
+    /// Um erro isolado na interface (num widget, num pop-up) é registrado e a dock segue.
+    /// Uma rajada de erros indica estado quebrado: a dock encerra e devolve a taskbar.
+    /// </summary>
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log.Error("Exceção não tratada na interface", e.Exception);
         e.Handled = true;
+
+        DateTime now = DateTime.UtcNow;
+        _recentUiErrors.Enqueue(now);
+        while (_recentUiErrors.Count > 0 && now - _recentUiErrors.Peek() > TimeSpan.FromSeconds(30))
+            _recentUiErrors.Dequeue();
+        if (_recentUiErrors.Count < 5)
+            return;
+
+        Log.Error("Erros demais em pouco tempo; encerrando a dock");
         try
         {
             ExitDock(1);
