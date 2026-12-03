@@ -183,12 +183,12 @@
         </DataTemplate>
     </appbar:AppBarWindow.Resources>
 
-    <!-- A janela ocupa a largura do monitor; a barra flutua com 8 px de margem. -->
+    <!-- A barra ocupa a base do monitor de ponta a ponta, sem cantos arredondados. -->
     <Border x:Name="Bar"
             Height="56"
-            Margin="8,0,8,8"
+            Margin="0"
             VerticalAlignment="Bottom"
-            CornerRadius="12"
+            CornerRadius="0"
             Background="{DynamicResource DockBackground}"
             Padding="7,0"
             theming:Glass.IsEnabled="True">

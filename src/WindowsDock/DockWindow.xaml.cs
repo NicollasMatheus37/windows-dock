@@ -20,8 +20,8 @@ namespace WindowsDock;
 
 public partial class DockWindow : AppBarWindow, IDropSurface
 {
-    /// <summary>Altura da barra (56) + margem inferior (8): espaço reservado na base da tela.</summary>
-    public const double ReservedHeight = 56 + 8;
+    /// <summary>Altura da barra: espaço reservado na base da tela (encostada na borda).</summary>
+    public const double ReservedHeight = 56;
 
     private readonly ShellManager _shell;
 

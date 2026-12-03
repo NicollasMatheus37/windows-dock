@@ -29,7 +29,7 @@ A dock substitui a barra de tarefas do Windows no monitor principal. Ela junta n
 7. Bandeja do sistema (ícones ocultos) + botão de configurações rápidas (ícones de Wi-Fi, volume e bateria)
 8. Próximo evento da agenda + relógio e data
 
-Medidas: altura 56 px, cantos arredondados 12 px, margem de 8 px das bordas. Clique direito na barra abre as configurações da dock.
+Medidas: altura 56 px, de ponta a ponta na base da tela, sem cantos arredondados nem margem. Clique direito na barra abre as configurações da dock.
 
 ## Pop-ups
 
