@@ -136,6 +136,37 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         // janela em foco não saberia que deve minimizá-la.
         IntPtr exStyle = Native.GetWindowLongPtr(Handle, Native.GWL_EXSTYLE);
         Native.SetWindowLongPtr(Handle, Native.GWL_EXSTYLE, new IntPtr(exStyle.ToInt64() | Native.WS_EX_NOACTIVATE));
+        StartBoundsGuard();
+    }
+
+    // ── Posição da barra ────────────────────────────────────────────────────
+
+    private DispatcherTimer? _boundsGuard;
+
+    /// <summary>
+    /// Se a dock abre enquanto o Explorer ainda acomoda a taskbar (logon, troca de versão),
+    /// a negociação da AppBar pode deixar a barra estreita num canto. Confere a largura a
+    /// cada 5 s e, se estiver errada, pede ao ManagedShell para recalcular a posição.
+    /// </summary>
+    private void StartBoundsGuard()
+    {
+        _boundsGuard = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(5) };
+        _boundsGuard.Tick += (_, _) => EnsureFullWidth();
+        _boundsGuard.Start();
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, EnsureFullWidth);
+    }
+
+    private void EnsureFullWidth()
+    {
+        if (!IsVisible || Handle == IntPtr.Zero || !Native.GetWindowRect(Handle, out var rect))
+            return;
+        int screenWidth = Native.GetSystemMetrics(Native.SM_CXSCREEN);
+        int width = rect.Right - rect.Left;
+        if (screenWidth <= 0 || width >= screenWidth * 0.9)
+            return;
+
+        Log.Info($"Barra com tamanho errado ({width} de {screenWidth} px); recalculando a posição");
+        SetScreenProperties(ManagedShell.AppBar.ScreenSetupReason.DisplayChange);
     }
 
     // ── Iniciar ─────────────────────────────────────────────────────────────

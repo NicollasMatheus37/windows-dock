@@ -36,6 +36,14 @@ internal static class Native
         public int Left, Top, Right, Bottom;
     }
 
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+    public const int SM_CXSCREEN = 0;
+
+    [DllImport("user32.dll")]
+    public static extern int GetSystemMetrics(int index);
+
     [StructLayout(LayoutKind.Sequential)]
     public struct APPBARDATA
     {

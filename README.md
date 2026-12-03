@@ -31,6 +31,24 @@ dotnet build
 
 Clique direito na barra → **Configurações da dock…** abre o painel de configurações; **Sair da dock** fecha a dock e a taskbar do Windows volta na hora.
 
+## Instalar (uso diário)
+
+Para usar a dock no dia a dia, instale a versão Release numa pasta fixa:
+
+```powershell
+.\scripts\install.ps1
+```
+
+O script compila em Release (`artifacts\publish`), encerra a dock que estiver rodando (Debug ou instalada), copia para `%LOCALAPPDATA%\Programs\WindowsDock`, aponta o **início com o Windows** para o executável instalado e abre a dock. Sem administrador.
+
+- **Atualizar** depois de mudar o código: rode o mesmo comando de novo.
+- **Outra pasta**: `.\scripts\install.ps1 -InstallDir D:\Apps\WindowsDock`. `-NoStart` instala sem abrir.
+- **Desinstalar**: `.\scripts\install.ps1 -Uninstall` fecha a dock, devolve a taskbar, remove o início com o Windows e apaga a pasta de instalação.
+
+Preferências, layout, logins e log ficam em `%LOCALAPPDATA%\WindowsDock` e são os mesmos para a versão instalada e a de Debug; nem atualizar nem desinstalar apaga essa pasta. Feche a instalada antes de testar a build de Debug.
+
+Se a barra abrir estreita num canto (o Explorer ainda acomodando a taskbar logo após o logon ou uma troca de versão), a dock percebe em até 5 s e recalcula a posição sozinha.
+
 ## Configurações da dock
 
 | Seção | O que dá para mudar |
