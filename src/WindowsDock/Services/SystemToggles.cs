@@ -7,15 +7,23 @@ using WindowsDock.Dock;
 namespace WindowsDock.Services;
 
 /// <summary>
-/// Luz noturna. O Windows não tem API pública para ela: o estado fica num blob do CloudStore
-/// do usuário, que o próprio Windows observa e aplica quando muda. Ligada, o byte 18 vale
-/// 0x15 e há dois bytes extras (10 00) a partir do 23; desligada, 0x13 e sem esses bytes.
-/// Os bytes 10–14 são um carimbo de tempo que precisa avançar para a mudança valer.
+/// Luz noturna. O Windows não tem API pública para ela: o estado fica em blobs do CloudStore
+/// do usuário, que o próprio Windows observa e aplica quando mudam. Há um blob geral
+/// (default$...bluelightreductionstate) e, nas versões recentes, um por monitor
+/// ({guid}$...bluelightreductionstateperdevice), que é o que vale; a dock grava todos.
+///
+/// Formato: 43 42 01 00 | 0A 02 01 00 2A 06 | carimbo de tempo (varint, segundos Unix) |
+/// 2A 2B 0E | tamanho do conteúdo | 43 42 01 00 | [10 00 se ligada] | resto. O carimbo
+/// precisa ser o horário atual para o Windows aceitar a mudança.
 /// </summary>
 public sealed class NightLightService : ObservableObject
 {
-    private const string Key = @"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\" +
-        @"default$windows.data.bluelightreduction.bluelightreductionstate\windows.data.bluelightreduction.bluelightreductionstate";
+    private const string StoreKey = @"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current";
+    private const string StateName = "windows.data.bluelightreduction.bluelightreductionstate";
+    private const string PerDeviceName = "windows.data.bluelightreduction.bluelightreductionstateperdevice";
+
+    private static readonly byte[] Magic = { 0x43, 0x42, 0x01, 0x00 };
+    private static readonly byte[] OnMarker = { 0x10, 0x00 };
 
     private bool _isAvailable;
     public bool IsAvailable { get => _isAvailable; private set => Set(ref _isAvailable, value); }
@@ -25,19 +33,63 @@ public sealed class NightLightService : ObservableObject
 
     public NightLightService() => Refresh();
 
-    private static byte[]? Read()
+    /// <summary>Um blob de estado: onde fica e as posições que interessam.</summary>
+    private sealed record Blob(string KeyPath, string ValueKey, byte[] Data, int TimeStart, int TimeEnd, int LengthIndex, int ContentStart, bool PerDevice)
     {
-        using var key = Registry.CurrentUser.OpenSubKey(Key);
-        return key?.GetValue("Data") as byte[];
+        public bool IsOn => Data.Length >= ContentStart + 2 && Data[ContentStart] == OnMarker[0] && Data[ContentStart + 1] == OnMarker[1];
+        public long Time => ReadVarint(Data, TimeStart);
+    }
+
+    /// <summary>Blobs de estado da Luz noturna: os por monitor primeiro, o geral por último.</summary>
+    private static List<Blob> ReadBlobs()
+    {
+        var blobs = new List<Blob>();
+        using var store = Registry.CurrentUser.OpenSubKey(StoreKey);
+        if (store is null)
+            return blobs;
+
+        foreach (string name in store.GetSubKeyNames())
+        {
+            bool perDevice = name.EndsWith("$" + PerDeviceName, StringComparison.OrdinalIgnoreCase);
+            if (!perDevice && !name.EndsWith("$" + StateName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string valueKey = perDevice ? PerDeviceName : StateName;
+            using var key = store.OpenSubKey($@"{name}\{valueKey}");
+            if (key?.GetValue("Data") is byte[] data && Parse($@"{StoreKey}\{name}\{valueKey}", valueKey, data, perDevice) is { } blob)
+                blobs.Add(blob);
+        }
+        return blobs.OrderByDescending(b => b.PerDevice).ToList();
+    }
+
+    private static Blob? Parse(string keyPath, string valueKey, byte[] data, bool perDevice)
+    {
+        // 43 42 01 00 0A 02 01 00 2A 06 <varint> 2A 2B 0E <len> 43 42 01 00 ...
+        if (data.Length < 24 || !StartsWith(data, 0, Magic) || data[8] != 0x2A || data[9] != 0x06)
+            return null;
+        int timeEnd = 10;
+        while (timeEnd < data.Length && (data[timeEnd] & 0x80) != 0)
+            timeEnd++;
+        timeEnd++; // último byte do varint
+        int lengthIndex = timeEnd + 3;
+        int contentStart = lengthIndex + 1 + Magic.Length;
+        if (contentStart + 2 > data.Length || data[timeEnd] != 0x2A || data[timeEnd + 1] != 0x2B || data[timeEnd + 2] != 0x0E ||
+            !StartsWith(data, lengthIndex + 1, Magic))
+        {
+            Log.Info($"Luz noturna: formato desconhecido em {valueKey}");
+            return null;
+        }
+        return new Blob(keyPath, valueKey, data, 10, timeEnd, lengthIndex, contentStart, perDevice);
     }
 
     public void Refresh()
     {
         try
         {
-            var data = Read();
-            IsAvailable = data is { Length: > 24 };
-            IsOn = IsAvailable && data![18] == 0x15;
+            var blobs = ReadBlobs();
+            IsAvailable = blobs.Count > 0;
+            // Vale o estado gravado por último.
+            IsOn = blobs.Count > 0 && blobs.MaxBy(b => b.Time)!.IsOn;
         }
         catch (Exception ex)
         {
@@ -50,48 +102,80 @@ public sealed class NightLightService : ObservableObject
     {
         try
         {
-            var data = Read();
-            if (data is not { Length: > 24 })
+            var blobs = ReadBlobs();
+            if (blobs.Count == 0)
                 return;
 
-            bool on = data[18] == 0x15;
-            byte[] updated;
-            if (on)
+            bool turnOn = !blobs.MaxBy(b => b.Time)!.IsOn;
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            foreach (var blob in blobs)
             {
-                // Tira os bytes 10 00 da posição 23.
-                updated = new byte[data.Length - 2];
-                Array.Copy(data, 0, updated, 0, 23);
-                Array.Copy(data, 25, updated, 23, data.Length - 25);
-                updated[18] = 0x13;
+                using var key = Registry.CurrentUser.OpenSubKey(blob.KeyPath, writable: true);
+                key?.SetValue("Data", Rewrite(blob, turnOn, now), RegistryValueKind.Binary);
             }
-            else
-            {
-                updated = new byte[data.Length + 2];
-                Array.Copy(data, 0, updated, 0, 23);
-                updated[23] = 0x10;
-                updated[24] = 0x00;
-                Array.Copy(data, 23, updated, 25, data.Length - 23);
-                updated[18] = 0x15;
-            }
-
-            for (int i = 10; i < 15; i++)
-            {
-                if (updated[i] != 0xFF)
-                {
-                    updated[i]++;
-                    break;
-                }
-            }
-
-            using var key = Registry.CurrentUser.OpenSubKey(Key, writable: true);
-            key?.SetValue("Data", updated, RegistryValueKind.Binary);
-            IsOn = !on;
-            Log.Info($"Luz noturna {(IsOn ? "ligada" : "desligada")}");
+            IsOn = turnOn;
+            Log.Info($"Luz noturna {(turnOn ? "ligada" : "desligada")} ({blobs.Count} blob(s))");
         }
         catch (Exception ex)
         {
             Log.Error("Falha ao alternar a Luz noturna", ex);
         }
+    }
+
+    private static byte[] Rewrite(Blob blob, bool turnOn, long now)
+    {
+        var bytes = new List<byte>(blob.Data);
+        if (turnOn && !blob.IsOn)
+        {
+            bytes.InsertRange(blob.ContentStart, OnMarker);
+            bytes[blob.LengthIndex] = (byte)(bytes[blob.LengthIndex] + OnMarker.Length);
+        }
+        else if (!turnOn && blob.IsOn)
+        {
+            bytes.RemoveRange(blob.ContentStart, OnMarker.Length);
+            bytes[blob.LengthIndex] = (byte)(bytes[blob.LengthIndex] - OnMarker.Length);
+        }
+
+        // Carimbo de tempo novo (pode mudar de tamanho; o resto se desloca junto).
+        bytes.RemoveRange(blob.TimeStart, blob.TimeEnd - blob.TimeStart);
+        bytes.InsertRange(blob.TimeStart, WriteVarint(now));
+        return bytes.ToArray();
+    }
+
+    private static bool StartsWith(byte[] data, int index, byte[] prefix)
+    {
+        if (index + prefix.Length > data.Length)
+            return false;
+        for (int i = 0; i < prefix.Length; i++)
+        {
+            if (data[index + i] != prefix[i])
+                return false;
+        }
+        return true;
+    }
+
+    private static long ReadVarint(byte[] data, int index)
+    {
+        long value = 0;
+        for (int shift = 0; index < data.Length; shift += 7, index++)
+        {
+            value |= (long)(data[index] & 0x7F) << shift;
+            if ((data[index] & 0x80) == 0)
+                break;
+        }
+        return value;
+    }
+
+    private static byte[] WriteVarint(long value)
+    {
+        var bytes = new List<byte>();
+        do
+        {
+            byte b = (byte)(value & 0x7F);
+            value >>= 7;
+            bytes.Add(value != 0 ? (byte)(b | 0x80) : b);
+        } while (value != 0);
+        return bytes.ToArray();
     }
 }
 
@@ -199,17 +283,18 @@ public sealed class HotspotService : ObservableObject
 }
 
 /// <summary>
-/// Compartilhamento por proximidade. Como nas configurações rápidas do Windows, o botão alterna
-/// entre desligado e o último modo usado (Somente meus dispositivos ou Todos por perto). O
-/// estado fica em HKCU\...\CDP, que é onde as Configurações do Windows o guardam.
+/// Compartilhamento por proximidade: só mostra o estado. Ele fica em HKCU\...\CDP\SettingsPage
+/// (e em HKCU\...\CDP), mas gravar ali não muda nada enquanto o Windows roda: o serviço guarda o
+/// estado na memória e só as Configurações conseguem avisá-lo. Por isso o botão abre a página
+/// das Configurações, como o da Economia de energia.
 /// </summary>
 public sealed class NearbySharingService : ObservableObject
 {
+    private const string SettingsPageKey = @"Software\Microsoft\Windows\CurrentVersion\CDP\SettingsPage";
     private const string Key = @"Software\Microsoft\Windows\CurrentVersion\CDP";
     private const string NearShare = "NearShareChannelUserAuthzPolicy";
-    private const string Session = "CdpSessionUserAuthzPolicy";
 
-    private int _lastOnMode = 1;
+    public const string SettingsUri = "ms-settings:crossdevice";
 
     public NearbySharingService() => Refresh();
 
@@ -236,43 +321,24 @@ public sealed class NearbySharingService : ObservableObject
     public string Description => Mode switch
     {
         1 => "Somente meus dispositivos",
-        2 => "Todos por perto",
-        _ => "Desligado",
+        2 => "Todos nas proximidades",
+        _ => "Desativado",
     };
 
     public void Refresh()
     {
         try
         {
+            using var page = Registry.CurrentUser.OpenSubKey(SettingsPageKey);
             using var key = Registry.CurrentUser.OpenSubKey(Key);
-            IsAvailable = key is not null;
-            Mode = key?.GetValue(NearShare) is int mode ? Math.Clamp(mode, 0, 2) : 0;
-            if (Mode != 0)
-                _lastOnMode = Mode;
+            object? value = page?.GetValue(NearShare) ?? key?.GetValue(NearShare);
+            IsAvailable = page is not null || key is not null;
+            Mode = value is int mode ? Math.Clamp(mode, 0, 2) : 0;
         }
         catch (Exception ex)
         {
             Log.Error("Falha ao ler o Compartilhamento por proximidade", ex);
             IsAvailable = false;
-        }
-    }
-
-    public void Toggle()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(Key, writable: true);
-            int mode = IsOn ? 0 : _lastOnMode;
-            key.SetValue(NearShare, mode, RegistryValueKind.DWord);
-            // Ligado, os aparelhos também precisam poder se descobrir (Compartilhar entre dispositivos).
-            if (mode != 0 && (key.GetValue(Session) is not int session || session < mode))
-                key.SetValue(Session, mode, RegistryValueKind.DWord);
-            Mode = mode;
-            Log.Info($"Compartilhamento por proximidade: {Description}");
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Falha ao alternar o Compartilhamento por proximidade", ex);
         }
     }
 }

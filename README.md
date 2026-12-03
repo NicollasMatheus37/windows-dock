@@ -168,9 +168,9 @@ O botão ao lado da bandeja mostra os ícones de rede, volume e bateria. Os íco
 | Acessibilidade | Lista com Lupa, Narrador, Teclado virtual e Teclas de aderência. |
 | Economia de energia | Mostra se está ligada. O clique abre a página nas Configurações, porque o Windows não permite que outros apps a liguem. |
 | Legendas ao vivo | Abre/fecha o app de legendas do Windows. |
-| Luz noturna | Liga/desliga. Sem API pública: a dock grava o mesmo estado que as Configurações guardam (blob `bluelightreductionstate` no CloudStore do usuário) e o Windows aplica sozinho. |
-| Hotspot móvel | Compartilha a conexão de internet atual (`NetworkOperatorTetheringManager`). Só aparece se a conexão permitir; a dica mostra o nome da rede e quantos aparelhos estão conectados. |
-| Compartilhamento por proximidade | Alterna entre desligado e o último modo usado (Somente meus dispositivos ou Todos por perto), em `HKCU\...\CDP`, onde as Configurações guardam a opção. |
+| Luz noturna | Liga/desliga. Sem API pública: a dock grava o mesmo estado que as Configurações guardam no CloudStore do usuário, com o horário atual, e o Windows aplica sozinho. Nas versões recentes há um blob por monitor (`{guid}$...bluelightreductionstateperdevice`) além do geral; a dock grava todos. |
+| Hotspot móvel | Compartilha a conexão de internet atual (`NetworkOperatorTetheringManager`), como o botão do Windows. Só aparece se a conexão permitir; a dica mostra o nome da rede e quantos aparelhos estão conectados. Se o PC está num Wi-Fi de 5 GHz, o hotspot também usa 5 GHz e aparelhos que só têm 2,4 GHz não veem a rede (o Windows avisa isso na página do Hotspot móvel). |
+| Compartilhamento por proximidade | Mostra se está ligado; o clique abre a página nas Configurações. O estado fica em `HKCU\...\CDP\SettingsPage`, mas gravar ali não tem efeito com o Windows rodando (o serviço guarda o estado na memória e só as Configurações o avisam), então a dock não tenta mudar sozinha. |
 | Transmitir | Abre o painel Transmitir do Windows (`ms-settings-connectabledevices:devicediscovery`). O atalho Win+K não serve: ele abre a página dentro das configurações rápidas do Windows, presas à taskbar oculta. |
 | Projetar | Abre o painel Projetar do Windows (Win+P). |
 | Brilho | Controla o monitor principal (onde fica a dock): por DDC/CI em monitor externo ou pelo WMI na tela do notebook. Some se o monitor não aceitar. |

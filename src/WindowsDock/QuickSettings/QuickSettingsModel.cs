@@ -100,8 +100,8 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
             { Label = "Luz noturna" };
         HotspotTile = new QuickTile("hotspot", "", () => _ = Hotspot.ToggleAsync())
             { Label = "Hotspot móvel" };
-        NearbySharingTile = new QuickTile("nearbysharing", "", () => NearbySharing.Toggle())
-            { Label = "Compartilhamento por proximidade" };
+        NearbySharingTile = new QuickTile("nearbysharing", "", () => OpenSettings(NearbySharingService.SettingsUri))
+            { Label = "Compartilhamento por proximidade", ClosesFlyout = true };
         // Win+K abre a página Transmitir dentro das configurações rápidas do Windows, que ficam
         // presas à taskbar oculta; este endereço abre o mesmo painel de Transmitir sozinho.
         CastTile = new QuickTile("cast", "", () => OpenSettings("ms-settings-connectabledevices:devicediscovery"))
@@ -235,9 +235,11 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         NightLightTile.IsOn = NightLight.IsOn;
         HotspotTile.IsAvailable = Hotspot.IsAvailable || Hotspot.IsOn;
         HotspotTile.IsOn = Hotspot.IsOn;
-        HotspotTile.ToolTip = Hotspot.Detail;        NearbySharingTile.IsAvailable = NearbySharing.IsAvailable;
+        HotspotTile.ToolTip = Hotspot.Detail;
+        NearbySharingTile.IsAvailable = NearbySharing.IsAvailable;
         NearbySharingTile.IsOn = NearbySharing.IsOn;
-        NearbySharingTile.ToolTip = $"Compartilhamento por proximidade: {NearbySharing.Description}";
+        NearbySharingTile.ToolTip = $"{NearbySharing.Description}. Abre nas Configurações para mudar " +
+                                    "(o Windows não deixa outros apps mudarem).";
         OnPropertyChanged(nameof(NetworkGlyph));
     }
 
