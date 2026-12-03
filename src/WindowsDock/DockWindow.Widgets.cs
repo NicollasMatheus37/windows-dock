@@ -37,6 +37,31 @@ public partial class DockWindow
     private void ClockButton_Click(object sender, RoutedEventArgs e) =>
         ToggleFlyout(ClockButton, () => new CalendarFlyout(Calendar));
 
+    // ── Configurações da dock ──────────────────────────────────────────────
+
+    /// <summary>Mostra/oculta os widgets conforme o painel de configurações.</summary>
+    public void ApplyWidgetSettings()
+    {
+        var widgets = Settings.DockSettings.Current.Widgets;
+        static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+        MediaHost.Visibility = Show(widgets.Media);
+        WeatherButton.Visibility = Show(widgets.Weather);
+        PerformanceButton.Visibility = Show(widgets.Performance);
+        ClaudeButton.Visibility = Show(widgets.ClaudeUsage);
+        NextEventHost.Visibility = Show(widgets.NextEvent);
+        ClaudeUsage.IsActive = widgets.ClaudeUsage;
+    }
+
+    private void SettingsMenuItem_Click(object sender, RoutedEventArgs e) => SettingsWindow.ShowFor(this);
+
+    /// <summary>Abre o pop-up do clima direto na escolha do local.</summary>
+    public void OpenWeatherLocation() => new WeatherFlyout(Weather, showLocation: true).ShowAbove(WeatherButton, Bar);
+
+    public void OpenCalendar() => new CalendarFlyout(Calendar).ShowAbove(ClockButton, Bar);
+
+    /// <summary>Pede para sair (restaurando a taskbar).</summary>
+    public void RequestExit() => ExitRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>Rolar o mouse sobre os ícones muda o volume, como na taskbar do Windows.</summary>
     private void QuickSettingsButton_MouseWheel(object sender, MouseWheelEventArgs e)
     {

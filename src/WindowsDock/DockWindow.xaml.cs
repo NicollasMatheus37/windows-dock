@@ -63,6 +63,7 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         NextEventPanel.DataContext = Calendar;
         ClaudeUsage = new ClaudeUsageService(Dispatcher, () => new System.Windows.Interop.WindowInteropHelper(this).Handle);
         ClaudeButton.DataContext = ClaudeUsage;
+        ApplyWidgetSettings();
         Closed += (_, _) =>
         {
             QuickSettings.Dispose();

@@ -24,6 +24,8 @@ public static class Program
         }
 
         Log.Info($"Dock iniciando (v{typeof(Program).Assembly.GetName().Version})");
+        if (args.Contains(Autostart.Argument, StringComparer.OrdinalIgnoreCase))
+            Autostart.WaitForExplorer();
         var app = new App();
         app.InitializeComponent();
         return app.Run();

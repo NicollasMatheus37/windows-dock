@@ -43,8 +43,10 @@ internal static class ThemeManager
             return;
 
         // A taskbar segue o tema do *sistema* (não o dos apps).
-        // WINDOWSDOCK_THEME=light|dark força um tema (útil para testar sem mexer no Windows).
-        IsLight = Environment.GetEnvironmentVariable("WINDOWSDOCK_THEME")?.ToLowerInvariant() switch
+        // Tema escolhido no painel ("system" segue o Windows). WINDOWSDOCK_THEME=light|dark tem
+        // prioridade (útil para testar sem mexer nas configurações).
+        string? forced = Environment.GetEnvironmentVariable("WINDOWSDOCK_THEME") ?? Settings.DockSettings.Current.Theme;
+        IsLight = forced?.ToLowerInvariant() switch
         {
             "light" => true,
             "dark" => false,

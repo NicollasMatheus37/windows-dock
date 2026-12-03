@@ -15,7 +15,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | 5 | Clima e desempenho | ✅ |
 | 6 | Google Calendar | ✅ |
 | 7 | Uso do Claude | ✅ |
-| 8 | Painel de configurações e início com o Windows | — |
+| 8 | Painel de configurações e início com o Windows | ✅ |
 
 ## Requisitos
 
@@ -29,7 +29,22 @@ dotnet build
 .\src\WindowsDock\bin\Debug\net8.0-windows10.0.19041.0\WindowsDock.exe
 ```
 
-Para sair, clique direito na barra → **Sair da dock**. A taskbar do Windows volta na hora.
+Clique direito na barra → **Configurações da dock…** abre o painel de configurações; **Sair da dock** fecha a dock e a taskbar do Windows volta na hora.
+
+## Configurações da dock
+
+| Seção | O que dá para mudar |
+| --- | --- |
+| Geral | **Iniciar com o Windows**. Vem ligado na primeira execução (padrão da especificação); depois vale o que você escolher. |
+| Aparência | Tema: **Windows** (segue o sistema), **Claro** ou **Escuro**. A cor de destaque vem sempre do Windows. |
+| Widgets na barra | Mostrar/ocultar mídia, clima, desempenho, uso do Claude e próximo evento da agenda. Oculto, o uso do Claude nem é consultado. |
+| Clima | Local atual e **Alterar…**, que abre a escolha do local. |
+| Contas | Google Agenda (conectar/desconectar) e claude.ai (entrar/sair). |
+| Sobre | Versão, pasta de dados e **Sair da dock**. |
+
+Tudo é aplicado na hora e salvo em `%LOCALAPPDATA%\WindowsDock\settings.json`.
+
+**Início com o Windows**: a dock se registra na chave `Run` do usuário (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, valor `WindowsDock`), sem precisar de administrador, apontando para o executável que estava rodando quando a opção foi ligada. No logon ela recebe `--autostart` e espera a taskbar do Explorer existir antes de ocultá-la. Se você mover ou recompilar a dock em outra pasta, o painel avisa que o registro aponta para outro executável: desligue e ligue de novo.
 
 ## Visual
 
@@ -37,7 +52,7 @@ Para sair, clique direito na barra → **Sair da dock**. A taskbar do Windows vo
 - **Tema**: segue o tema claro/escuro do sistema (o mesmo da barra de tarefas) e a cor de destaque do Windows, trocando ao vivo quando você muda nas Configurações ([Theming/ThemeManager.cs](src/WindowsDock/Theming/ThemeManager.cs)). Os pincéis ficam em [Themes/Dock.xaml](src/WindowsDock/Themes/Dock.xaml) e devem ser usados com `DynamicResource`.
 - **Relógio**: hora em 24 h e data no formato regional; o clique abre o pop-up da agenda.
 
-Para testar o outro tema sem mudar o Windows:
+O tema também pode ser forçado pelo painel (**Aparência**). Para testar sem mexer em nada salvo, a variável abaixo tem prioridade:
 
 ```powershell
 $env:WINDOWSDOCK_THEME = 'light'   # ou 'dark'
@@ -165,7 +180,7 @@ Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - `dock.log`: log da dock e do watchdog
 - `dock.json`: layout da barra (apps fixados, separadores, pastas)
-- `settings.json`: preferências (botões ocultos das configurações rápidas e local do clima)
+- `settings.json`: preferências (tema, widgets visíveis, local do clima, botões ocultos das configurações rápidas)
 - `Atalhos\`: cópias dos atalhos importados
 - `WebView2\`: perfil do navegador embutido (login do claude.ai)
 - `taskbar-state.txt`: estado original da taskbar; só existe enquanto ela está oculta pela dock
@@ -223,9 +238,11 @@ src/WindowsDock/
     CalendarFlyout.xaml(.cs) eventos do dia e conexão com o Google
     ClaudeUsageFlyout.xaml(.cs) uso do Claude
     ClaudeLoginWindow.xaml(.cs) login no claude.ai (WebView2)
+    SettingsWindow.xaml(.cs) painel de configurações da dock
   Shell/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia
+    Autostart.cs          início com o Windows (chave Run)
     Native.cs             P/Invoke
   Theming/
     ThemeManager.cs       tema claro/escuro e cor de destaque do Windows

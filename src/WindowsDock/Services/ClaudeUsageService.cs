@@ -137,6 +137,21 @@ public sealed class ClaudeUsageService : ObservableObject
 
     // ── Atualização ─────────────────────────────────────────────────────────
 
+    private bool _isActive = true;
+    /// <summary>Falso quando o widget está oculto: não busca nada (o WebView2 é pesado).</summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (_isActive == value)
+                return;
+            _isActive = value;
+            if (value)
+                _ = RefreshAsync();
+        }
+    }
+
     public void RefreshIfStale()
     {
         if (DateTime.Now - _lastRefresh > TimeSpan.FromMinutes(1))
@@ -145,7 +160,7 @@ public sealed class ClaudeUsageService : ObservableObject
 
     public async Task RefreshAsync()
     {
-        if (_refreshing)
+        if (_refreshing || !IsActive)
             return;
         _refreshing = true;
         IsLoading = true;

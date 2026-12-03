@@ -11,14 +11,14 @@ public partial class WeatherFlyout : Flyout
     private readonly WeatherService _weather;
     private int _searchVersion;
 
-    public WeatherFlyout(WeatherService weather)
+    public WeatherFlyout(WeatherService weather, bool showLocation = false)
     {
         _weather = weather;
         InitializeComponent();
         DataContext = weather;
 
         // Sem dados (ex.: localização negada), já abre na escolha do local.
-        if (!weather.HasData)
+        if (!weather.HasData || showLocation)
             ShowLocationPage(true);
     }
 

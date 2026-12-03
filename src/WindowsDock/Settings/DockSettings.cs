@@ -13,6 +13,18 @@ public sealed class DockSettings
 
     public WeatherSettings Weather { get; set; } = new();
 
+    /// <summary>Tema da dock: "system" (segue o Windows), "light" ou "dark".</summary>
+    public string Theme { get; set; } = "system";
+
+    /// <summary>
+    /// Falso até a primeira execução ligar o início com o Windows (padrão da especificação).
+    /// Depois disso vale só o que o usuário escolher no painel.
+    /// </summary>
+    public bool AutostartConfigured { get; set; }
+
+    /// <summary>Quais widgets aparecem na barra.</summary>
+    public WidgetSettings Widgets { get; set; } = new();
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -60,6 +72,16 @@ public sealed class DockSettings
             Log.Error("Falha ao salvar settings.json", ex);
         }
     }
+}
+
+/// <summary>Widgets da barra que podem ser ocultados no painel de configurações.</summary>
+public sealed class WidgetSettings
+{
+    public bool Media { get; set; } = true;
+    public bool Weather { get; set; } = true;
+    public bool Performance { get; set; } = true;
+    public bool ClaudeUsage { get; set; } = true;
+    public bool NextEvent { get; set; } = true;
 }
 
 /// <summary>Local do clima: a localização do Windows ou uma cidade escolhida.</summary>

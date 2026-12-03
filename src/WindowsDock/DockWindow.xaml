@@ -196,6 +196,8 @@
             theming:Glass.IsEnabled="True">
         <Border.ContextMenu>
             <ContextMenu>
+                <MenuItem Header="Configurações da dock…" Click="SettingsMenuItem_Click" />
+                <Separator />
                 <MenuItem Header="Sair da dock (restaura a taskbar)" Click="ExitMenuItem_Click" />
             </ContextMenu>
         </Border.ContextMenu>
@@ -250,7 +252,8 @@
             </ScrollViewer>
 
             <!-- 3. Mídia: capa, título, artista e controles (clique na capa abre o player) -->
-            <StackPanel x:Name="MediaWidget" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+            <Border x:Name="MediaHost" Grid.Column="2">
+            <StackPanel x:Name="MediaWidget" Orientation="Horizontal" VerticalAlignment="Center"
                         Margin="6,0" Visibility="{Binding HasMedia, Converter={StaticResource BoolToVis}}">
                 <Button Style="{StaticResource DockButtonStyle}" Height="44" Padding="6,0" Click="MediaOpen_Click"
                         ToolTip="Abrir o player">
@@ -287,6 +290,7 @@
                     <TextBlock Text="&#xE893;" FontFamily="{StaticResource IconFont}" FontSize="12" />
                 </Button>
             </StackPanel>
+            </Border>
 
             <!-- 4. Clima: ícone, °C e cidade -->
             <Button x:Name="WeatherButton" Grid.Column="3"
@@ -424,6 +428,7 @@
                     Height="44" Margin="4,0,0,0" Padding="10,0"
                     Click="ClockButton_Click">
                 <StackPanel Orientation="Horizontal">
+                    <Border x:Name="NextEventHost">
                     <Grid x:Name="NextEventPanel" MaxWidth="180" Margin="0,0,12,0" VerticalAlignment="Center"
                           Visibility="{Binding NextEventWhen, Converter={StaticResource NotEmptyToVis}}">
                         <Grid.ColumnDefinitions>
@@ -437,6 +442,7 @@
                                        Foreground="{DynamicResource DockSecondaryForeground}" />
                         </StackPanel>
                     </Grid>
+                    </Border>
                     <StackPanel>
                         <TextBlock x:Name="ClockTime" HorizontalAlignment="Right" Text="00:00" />
                         <TextBlock x:Name="ClockDate" HorizontalAlignment="Right" Text="01/01/2000" />

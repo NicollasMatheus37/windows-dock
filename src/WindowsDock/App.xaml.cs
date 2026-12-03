@@ -31,6 +31,21 @@ public partial class App : Application
 
         ThemeManager.Initialize(Resources);
 
+        // Padrão: abrir junto com o Windows (só na primeira execução; depois manda o painel).
+        if (!Settings.DockSettings.Current.AutostartConfigured)
+        {
+            try
+            {
+                Autostart.Set(true);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Falha ao ligar o início com o Windows", ex);
+            }
+            Settings.DockSettings.Current.AutostartConfigured = true;
+            Settings.DockSettings.Current.Save();
+        }
+
         var config = ShellManager.DefaultShellConfig;
         config.TaskIconSize = IconSize.Large;
         _shell = new ShellManager(config);
