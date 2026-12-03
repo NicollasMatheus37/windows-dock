@@ -1,0 +1,133 @@
+<flyouts:Flyout x:Class="WindowsDock.Flyouts.ClaudeUsageFlyout"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:flyouts="clr-namespace:WindowsDock.Flyouts"
+                xmlns:services="clr-namespace:WindowsDock.Services"
+                Title="Uso do Claude">
+
+    <flyouts:Flyout.Resources>
+        <Style x:Key="IconText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource DockSecondaryForeground}" />
+        </Style>
+        <Style x:Key="Banner" TargetType="Border">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="{DynamicResource TileBackground}" />
+        </Style>
+
+        <!-- Uma janela de limite: nome e %, barra, renovação. -->
+        <DataTemplate x:Key="LimitTemplate" DataType="{x:Type services:UsageLimit}">
+            <StackPanel Margin="0,0,0,14">
+                <Grid>
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Percent, StringFormat={}{0:0}% usado}" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                </Grid>
+                <Border Height="6" CornerRadius="3" Margin="0,6,0,4" Background="{DynamicResource TileBackground}">
+                    <Border CornerRadius="3" Background="{DynamicResource DockAccent}" RenderTransformOrigin="0,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform ScaleX="{Binding Percent, Converter={StaticResource PercentToScale}}" />
+                        </Border.RenderTransform>
+                    </Border>
+                </Border>
+                <TextBlock Text="{Binding Resets}" Style="{StaticResource Secondary}" />
+            </StackPanel>
+        </DataTemplate>
+    </flyouts:Flyout.Resources>
+
+    <Border Style="{StaticResource FlyoutCardStyle}" Padding="16">
+        <StackPanel Width="330">
+            <!-- Cabeçalho -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Image Source="{Binding AppIcon}" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       Visibility="{Binding AppIcon, Converter={StaticResource NotEmptyToVis}}" />
+                <TextBlock Grid.Column="1" Text="Uso do Claude" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Border Grid.Column="2" CornerRadius="4" Padding="7,2" Background="{DynamicResource TileBackground}"
+                        VerticalAlignment="Center" Visibility="{Binding Plan, Converter={StaticResource NotEmptyToVis}}">
+                    <TextBlock Text="{Binding Plan, StringFormat=Plano {0}}" FontSize="11" />
+                </Border>
+            </Grid>
+
+            <!-- ═══ Sem login ═══ -->
+            <StackPanel x:Name="SignInPage" Visibility="Collapsed">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DockSecondaryForeground}"
+                           Text="Entre na sua conta do claude.ai para ver o uso do plano (sessão de 5 horas e semana). O login fica salvo só na dock." />
+                <Button Style="{StaticResource AccentActionButtonStyle}" Padding="14,7" Margin="0,12,0,4"
+                        HorizontalAlignment="Left" Click="SignIn_Click">
+                    <TextBlock Text="Entrar no claude.ai" />
+                </Button>
+            </StackPanel>
+
+            <!-- ═══ Indisponível ═══ -->
+            <StackPanel x:Name="UnavailablePage" Visibility="Collapsed">
+                <Border Style="{StaticResource Banner}">
+                    <StackPanel>
+                        <TextBlock Text="Uso indisponível" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource DockSecondaryForeground}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,8,0,4"
+                           Text="Esses dados vêm do claude.ai sem API oficial e podem parar de funcionar se o site mudar." />
+            </StackPanel>
+
+            <!-- ═══ Uso ═══ -->
+            <StackPanel x:Name="UsagePage" Visibility="Collapsed">
+                <ContentControl Content="{Binding Session}" ContentTemplate="{StaticResource LimitTemplate}" Focusable="False"
+                                Visibility="{Binding Session, Converter={StaticResource NotEmptyToVis}}" />
+                <ContentControl Content="{Binding Week}" ContentTemplate="{StaticResource LimitTemplate}" Focusable="False"
+                                Visibility="{Binding Week, Converter={StaticResource NotEmptyToVis}}" />
+                <ItemsControl ItemsSource="{Binding ModelLimits}" ItemTemplate="{StaticResource LimitTemplate}" Focusable="False" />
+            </StackPanel>
+
+            <TextBlock x:Name="LoadingText" Text="Carregando…" Style="{StaticResource Secondary}" Margin="0,0,0,10" Visibility="Collapsed" />
+
+            <Button Style="{StaticResource ActionButtonStyle}" Margin="0,4,0,0" HorizontalAlignment="Stretch"
+                    Padding="14,7" Click="OpenClaude_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="{Binding AppIcon}" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Visibility="{Binding AppIcon, Converter={StaticResource NotEmptyToVis}}" />
+                    <TextBlock Text="Abrir o Claude" />
+                </StackPanel>
+            </Button>
+
+            <!-- Rodapé -->
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource Secondary}" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Footer, Mode=OneWay}" />
+                </TextBlock>
+                <Button Grid.Column="1" Style="{StaticResource DockButtonStyle}" Width="30" Height="28"
+                        Click="Refresh_Click" ToolTip="Atualizar agora">
+                    <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="12" />
+                </Button>
+                <Button x:Name="MoreButton" Grid.Column="2" Style="{StaticResource DockButtonStyle}" Width="30" Height="28"
+                        Click="More_Click" ToolTip="Mais opções">
+                    <TextBlock Text="&#xE712;" Style="{StaticResource IconText}" FontSize="12" />
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Ver no claude.ai" Click="OpenUsagePage_Click" />
+                            <MenuItem x:Name="SignInItem" Header="Entrar com outra conta…" Click="SignIn_Click" />
+                            <MenuItem x:Name="SignOutItem" Header="Sair da conta" Click="SignOut_Click" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Border>
+</flyouts:Flyout>

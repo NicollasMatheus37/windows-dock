@@ -6,7 +6,7 @@ using WindowsDock.Flyouts;
 
 namespace WindowsDock;
 
-/// <summary>Widgets da barra: mídia, clima, desempenho, configurações rápidas e agenda.</summary>
+/// <summary>Widgets da barra: mídia, clima, desempenho, configurações rápidas, agenda e uso do Claude.</summary>
 public partial class DockWindow
 {
     // ── Configurações rápidas ───────────────────────────────────────────────
@@ -30,6 +30,9 @@ public partial class DockWindow
 
     private void PerformanceButton_Click(object sender, RoutedEventArgs e) =>
         ToggleFlyout(PerformanceButton, () => new PerformanceFlyout(Performance));
+
+    private void ClaudeButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleFlyout(ClaudeButton, () => new ClaudeUsageFlyout(ClaudeUsage, Model));
 
     private void ClockButton_Click(object sender, RoutedEventArgs e) =>
         ToggleFlyout(ClockButton, () => new CalendarFlyout(Calendar));
@@ -80,14 +83,7 @@ public partial class DockWindow
     /// </summary>
     private AppItem? FindMediaApp(string id)
     {
-        var apps = Model.Items
-            .SelectMany(item => item switch
-            {
-                AppItem app => new[] { app },
-                FolderItem folder => folder.Apps.ToArray(),
-                _ => Array.Empty<AppItem>(),
-            })
-            .ToList();
+        var apps = Model.AllApps().ToList();
 
         bool Matches(AppItem app) =>
             string.Equals(app.Aumid, id, StringComparison.OrdinalIgnoreCase) ||

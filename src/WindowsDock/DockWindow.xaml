@@ -210,6 +210,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <!-- 1. Iniciar -->
@@ -325,8 +326,35 @@
                 </Grid>
             </Button>
 
+            <!-- 6. Uso do Claude (sessão de 5 h e semana) -->
+            <Button x:Name="ClaudeButton" Grid.Column="5"
+                    Style="{StaticResource DockButtonStyle}"
+                    Height="44" Margin="2,0" Padding="8,0"
+                    ToolTip="{Binding ToolTip}"
+                    Click="ClaudeButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="{Binding AppIcon}" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Visibility="{Binding AppIcon, Converter={StaticResource NotEmptyToVis}}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition />
+                            <RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="5 h" FontSize="11" Foreground="{DynamicResource DockSecondaryForeground}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding BarSession}" MinWidth="34" TextAlignment="Right" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="1" Text="Sem." FontSize="11" Foreground="{DynamicResource DockSecondaryForeground}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BarWeek}" MinWidth="34" TextAlignment="Right" FontWeight="SemiBold" />
+                    </Grid>
+                </StackPanel>
+            </Button>
+
             <!-- 7. Bandeja do sistema -->
-            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
                 <ToggleButton x:Name="TrayOverflowButton"
                               Style="{StaticResource DockButtonStyle}"
                               Width="28" Height="40"
@@ -376,7 +404,7 @@
             </StackPanel>
 
             <!-- 7b. Configurações rápidas: rede, volume e bateria -->
-            <Button x:Name="QuickSettingsButton" Grid.Column="6"
+            <Button x:Name="QuickSettingsButton" Grid.Column="7"
                     Style="{StaticResource DockButtonStyle}"
                     Height="40" Margin="2,0,0,0" Padding="8,0"
                     ToolTip="{Binding BarToolTip}"
@@ -391,7 +419,7 @@
             </Button>
 
             <!-- 8. Próximo evento da agenda + relógio e data -->
-            <Button x:Name="ClockButton" Grid.Column="7"
+            <Button x:Name="ClockButton" Grid.Column="8"
                     Style="{StaticResource DockButtonStyle}"
                     Height="44" Margin="4,0,0,0" Padding="10,0"
                     Click="ClockButton_Click">

@@ -32,6 +32,7 @@ public partial class DockWindow : AppBarWindow, IDropSurface
     public WeatherService Weather { get; }
     public PerformanceService Performance { get; }
     public CalendarService Calendar { get; }
+    public ClaudeUsageService ClaudeUsage { get; }
 
     public event EventHandler? ExitRequested;
 
@@ -60,6 +61,8 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         PerformanceButton.DataContext = Performance;
         Calendar = new CalendarService(Dispatcher);
         NextEventPanel.DataContext = Calendar;
+        ClaudeUsage = new ClaudeUsageService(Dispatcher, () => new System.Windows.Interop.WindowInteropHelper(this).Handle);
+        ClaudeButton.DataContext = ClaudeUsage;
         Closed += (_, _) =>
         {
             QuickSettings.Dispose();

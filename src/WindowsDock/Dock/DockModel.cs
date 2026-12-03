@@ -21,6 +21,14 @@ public sealed class DockModel
     /// <summary>O que a barra mostra.</summary>
     public ObservableCollection<DockItem> Items { get; } = new();
 
+    /// <summary>Todos os apps da barra, inclusive os de dentro das pastas.</summary>
+    public IEnumerable<AppItem> AllApps() => Items.SelectMany(item => item switch
+    {
+        AppItem app => new[] { app },
+        FolderItem folder => folder.Apps.ToArray(),
+        _ => Array.Empty<AppItem>(),
+    });
+
     /// <summary>Uma pasta deixou de existir (esvaziada ou desfeita).</summary>
     public event EventHandler<FolderItem>? FolderRemoved;
 

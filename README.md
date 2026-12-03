@@ -1,6 +1,6 @@
 # Windows Dock
 
-Dock personalizada que substitui a barra de tarefas do Windows no monitor principal: Iniciar, janelas abertas, bandeja do sistema e widgets de mídia, clima, desempenho, agenda e (na próxima etapa) uso do Claude, tudo numa barra de vidro fosco.
+Dock personalizada que substitui a barra de tarefas do Windows no monitor principal: Iniciar, janelas abertas, bandeja do sistema e widgets de mídia, clima, desempenho, agenda e uso do Claude, tudo numa barra de vidro fosco.
 
 Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/ManagedShell). A especificação completa está em [docs/SPEC.md](docs/SPEC.md).
 
@@ -14,7 +14,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | 4 | Configurações rápidas e mídia | ✅ |
 | 5 | Clima e desempenho | ✅ |
 | 6 | Google Calendar | ✅ |
-| 7 | Uso do Claude | — |
+| 7 | Uso do Claude | ✅ |
 | 8 | Painel de configurações e início com o Windows | — |
 
 ## Requisitos
@@ -116,6 +116,13 @@ O layout fica em `%LOCALAPPDATA%\WindowsDock\dock.json`. Para reimportar os fixa
 
 Depois de importado, o JSON pode ser apagado. Se guardá-lo dentro do projeto, use a pasta `.secret/`, que o git ignora. Para trocar de conta, use **⋯ → Desconectar conta** e conecte de novo.
 
+## Uso do Claude
+
+- **Na barra**: ícone do app do Claude e o uso do plano Pro/Max: **5 h** (sessão atual) e **Sem.** (semana, todos os modelos).
+- **Pop-up**: barras da sessão de 5 horas e da semana (e dos limites semanais por modelo, quando o plano tem), cada uma com o horário de renovação; o plano; botão **Abrir o Claude** (traz o app para a frente, abre-o ou, sem o app, abre o claude.ai). No **⋯**: ver no claude.ai, entrar com outra conta e sair.
+- **Login**: **Entrar no claude.ai** abre o site numa janela da dock (WebView2). O login fica só no perfil da dock, em %LOCALAPPDATA%\WindowsDock\WebView2, e a janela fecha sozinha ao terminar.
+- **Dados**: não há API oficial. A dock lê o mesmo endpoint da página claude.ai/settings/usage por um WebView2 oculto, a cada 5 minutos (e ao abrir o pop-up). Se o site mudar ou cair, o widget mostra "indisponível" e o resto da dock segue normal.
+
 ## Configurações rápidas
 
 O botão ao lado da bandeja mostra os ícones de rede, volume e bateria. Os ícones equivalentes do Windows são escondidos da bandeja para não aparecerem duas vezes. Rolar a rodinha do mouse sobre o botão muda o volume; clicar abre o pop-up.
@@ -160,6 +167,7 @@ Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 - `dock.json`: layout da barra (apps fixados, separadores, pastas)
 - `settings.json`: preferências (botões ocultos das configurações rápidas e local do clima)
 - `Atalhos\`: cópias dos atalhos importados
+- `WebView2\`: perfil do navegador embutido (login do claude.ai)
 - `taskbar-state.txt`: estado original da taskbar; só existe enquanto ela está oculta pela dock
 
 ## Limitações conhecidas
@@ -178,7 +186,7 @@ src/WindowsDock/
   App.xaml(.cs)           ciclo de vida, ManagedShell, tratamento de erros
   DockWindow.xaml(.cs)    a barra (AppBar do ManagedShell)
   DockWindow.Items.cs     cliques, menus e área de soltar dos itens da barra
-  DockWindow.Widgets.cs   widgets da barra: mídia, clima, desempenho, configurações rápidas, agenda
+  DockWindow.Widgets.cs   widgets da barra: mídia, clima, desempenho, configurações rápidas, agenda, Claude
   Services/
     AudioService.cs       volume, mudo e saída de som (Core Audio)
     BrightnessService.cs  brilho por DDC/CI ou WMI
@@ -192,6 +200,7 @@ src/WindowsDock/
     CalendarService.cs    eventos do Google Agenda e próximo evento
     GoogleAuth.cs         OAuth do Google (loopback + PKCE)
     CredentialStore.cs    Gerenciador de Credenciais do Windows
+    ClaudeUsageService.cs uso do plano do Claude (claude.ai, não oficial)
     PerformanceService.cs CPU, RAM, GPU, disco, rede e apps mais pesados
     Pdh.cs                contadores de desempenho do Windows
   QuickSettings/
@@ -212,6 +221,8 @@ src/WindowsDock/
     WeatherFlyout.xaml(.cs) previsão e escolha do local
     PerformanceFlyout.xaml(.cs) detalhes de desempenho
     CalendarFlyout.xaml(.cs) eventos do dia e conexão com o Google
+    ClaudeUsageFlyout.xaml(.cs) uso do Claude
+    ClaudeLoginWindow.xaml(.cs) login no claude.ai (WebView2)
   Shell/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia
