@@ -44,6 +44,22 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern int GetSystemMetrics(int index);
 
+    public const byte VK_LWIN = 0x5B;
+    public const uint KEYEVENTF_KEYUP = 0x0002;
+
+    [DllImport("user32.dll")]
+    public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extraInfo);
+
+    /// <summary>Pressiona Win + tecla (atalhos do shell, como Win+K e Win+P).</summary>
+    public static void PressWinKey(char key)
+    {
+        byte vk = (byte)char.ToUpperInvariant(key);
+        keybd_event(VK_LWIN, 0, 0, UIntPtr.Zero);
+        keybd_event(vk, 0, 0, UIntPtr.Zero);
+        keybd_event(vk, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     public struct APPBARDATA
     {

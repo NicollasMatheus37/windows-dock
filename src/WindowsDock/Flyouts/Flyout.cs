@@ -12,7 +12,7 @@ namespace WindowsDock.Flyouts;
 /// </summary>
 public class Flyout : Window
 {
-    private const double GapAboveBar = 8;
+    public const double GapAboveBar = 8;
     private static Flyout? _current;
 
     public static Flyout? Current => _current;

@@ -35,6 +35,9 @@ public sealed class QuickTile : ObservableObject
     /// <summary>O botão inteiro abre a página (Acessibilidade).</summary>
     public bool ToggleOpensPage { get; }
 
+    /// <summary>Abre algo do Windows (Transmitir, Projetar): o pop-up fecha antes da ação.</summary>
+    public bool ClosesFlyout { get; init; }
+
     private string _label = "";
     public string Label { get => _label; set => Set(ref _label, value); }
 
@@ -74,6 +77,10 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         Bluetooth = new BluetoothService();
         Power = new PowerService(dispatcher);
         Accessibility = new AccessibilityService();
+        NightLight = new NightLightService();
+        Hotspot = new HotspotService(dispatcher);
+        NearbySharing = new NearbySharingService();
+        Updates = new WindowsUpdateService(dispatcher);
 
         WifiTile = new QuickTile("wifi", "\uE701", () => _ = Radios.SetWifiAsync(!Radios.WifiOn), QuickPage.Wifi);
         BluetoothTile = new QuickTile("bluetooth", "\uE702", () => _ = Radios.SetBluetoothAsync(!Radios.BluetoothOn), QuickPage.Bluetooth)
@@ -89,10 +96,23 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         };
         LiveCaptionsTile = new QuickTile("livecaptions", "\uED1E", () => Accessibility.LiveCaptions.Toggle())
             { Label = "Legendas ao vivo" };
+        NightLightTile = new QuickTile("nightlight", "", () => NightLight.Toggle())
+            { Label = "Luz noturna" };
+        HotspotTile = new QuickTile("hotspot", "", () => _ = Hotspot.ToggleAsync())
+            { Label = "Hotspot móvel" };
+        NearbySharingTile = new QuickTile("nearbysharing", "", () => NearbySharing.Toggle())
+            { Label = "Compartilhamento por proximidade" };
+        // Win+K abre a página Transmitir dentro das configurações rápidas do Windows, que ficam
+        // presas à taskbar oculta; este endereço abre o mesmo painel de Transmitir sozinho.
+        CastTile = new QuickTile("cast", "", () => OpenSettings("ms-settings-connectabledevices:devicediscovery"))
+            { Label = "Transmitir", ToolTip = "Transmitir para uma tela sem fio", ClosesFlyout = true };
+        ProjectTile = new QuickTile("project", "", () => Shell.Native.PressWinKey('P'))
+            { Label = "Projetar", ToolTip = "Escolher como usar o segundo monitor (Win+P)", ClosesFlyout = true };
 
         Tiles = new ObservableCollection<QuickTile>
         {
             WifiTile, BluetoothTile, AirplaneTile, AccessibilityTile, EnergySaverTile, LiveCaptionsTile,
+            NightLightTile, HotspotTile, NearbySharingTile, CastTile, ProjectTile,
         };
         foreach (var tile in Tiles)
             tile.IsHidden = DockSettings.Current.HiddenQuickSettings.Contains(tile.Id);
@@ -117,6 +137,9 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(BarToolTip));
         };
         Accessibility.LiveCaptions.PropertyChanged += (_, _) => UpdateTiles();
+        NightLight.PropertyChanged += (_, _) => UpdateTiles();
+        Hotspot.PropertyChanged += (_, _) => UpdateTiles();
+        NearbySharing.PropertyChanged += (_, _) => UpdateTiles();
         foreach (var feature in Accessibility.Features)
             feature.PropertyChanged += (_, _) => UpdateTiles();
 
@@ -130,6 +153,10 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
     public BluetoothService Bluetooth { get; }
     public PowerService Power { get; }
     public AccessibilityService Accessibility { get; }
+    public NightLightService NightLight { get; }
+    public HotspotService Hotspot { get; }
+    public NearbySharingService NearbySharing { get; }
+    public WindowsUpdateService Updates { get; }
 
     public ObservableCollection<QuickTile> Tiles { get; }
     public QuickTile WifiTile { get; }
@@ -138,6 +165,11 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
     public QuickTile AccessibilityTile { get; }
     public QuickTile EnergySaverTile { get; }
     public QuickTile LiveCaptionsTile { get; }
+    public QuickTile NightLightTile { get; }
+    public QuickTile HotspotTile { get; }
+    public QuickTile NearbySharingTile { get; }
+    public QuickTile CastTile { get; }
+    public QuickTile ProjectTile { get; }
 
     /// <summary>Ícone de rede da barra; no Modo avião, o avião.</summary>
     public string NetworkGlyph => Radios.AirplaneOn && Network.Kind == NetworkService.ConnectionKind.None ? "\uE709" : Network.Glyph;
@@ -181,6 +213,9 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         Power.Refresh();
         Brightness.Refresh();
         Accessibility.Refresh();
+        NightLight.Refresh();
+        Hotspot.Refresh();
+        NearbySharing.Refresh();
         UpdateTiles();
     }
 
@@ -196,6 +231,13 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         AccessibilityTile.IsOn = Accessibility.Features.Any(f => f.IsOn);
         EnergySaverTile.IsOn = Power.EnergySaverOn;
         LiveCaptionsTile.IsOn = Accessibility.LiveCaptions.IsOn;
+        NightLightTile.IsAvailable = NightLight.IsAvailable;
+        NightLightTile.IsOn = NightLight.IsOn;
+        HotspotTile.IsAvailable = Hotspot.IsAvailable || Hotspot.IsOn;
+        HotspotTile.IsOn = Hotspot.IsOn;
+        HotspotTile.ToolTip = Hotspot.Detail;        NearbySharingTile.IsAvailable = NearbySharing.IsAvailable;
+        NearbySharingTile.IsOn = NearbySharing.IsOn;
+        NearbySharingTile.ToolTip = $"Compartilhamento por proximidade: {NearbySharing.Description}";
         OnPropertyChanged(nameof(NetworkGlyph));
     }
 

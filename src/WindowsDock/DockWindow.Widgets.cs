@@ -25,6 +25,9 @@ public partial class DockWindow
     private void QuickSettingsButton_Click(object sender, RoutedEventArgs e) =>
         ToggleFlyout(QuickSettingsButton, () => new QuickSettingsFlyout(QuickSettings));
 
+    private void UpdateButton_Click(object sender, RoutedEventArgs e) =>
+        WindowsDock.QuickSettings.QuickSettingsModel.OpenSettings("ms-settings:windowsupdate");
+
     private void WeatherButton_Click(object sender, RoutedEventArgs e) =>
         ToggleFlyout(WeatherButton, () => new WeatherFlyout(Weather));
 

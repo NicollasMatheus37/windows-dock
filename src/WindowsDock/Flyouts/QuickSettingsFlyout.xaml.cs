@@ -73,9 +73,19 @@ public partial class QuickSettingsFlyout : Flyout
         if (ContextOf<QuickTile>(sender) is not { } tile)
             return;
         if (tile.ToggleOpensPage)
+        {
             ShowPage(tile.Page);
+        }
+        else if (tile.ClosesFlyout)
+        {
+            // O painel do Windows (Transmitir, Projetar) abre depois que o pop-up some.
+            CloseSafely();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, tile.Toggle);
+        }
         else
+        {
             tile.Toggle();
+        }
     }
 
     private void TileChevron_Click(object sender, RoutedEventArgs e)

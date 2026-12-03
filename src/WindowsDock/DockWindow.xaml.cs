@@ -53,6 +53,7 @@ public partial class DockWindow : AppBarWindow, IDropSurface
 
         QuickSettings = new QuickSettingsModel(Dispatcher);
         QuickSettingsButton.DataContext = QuickSettings;
+        UpdateButton.DataContext = QuickSettings.Updates;
         Media = new MediaService(Dispatcher);
         MediaWidget.DataContext = Media;
         Weather = new WeatherService(Dispatcher);
@@ -235,6 +236,25 @@ public partial class DockWindow : AppBarWindow, IDropSurface
     }
 
     private void TrayOverflowPopup_Closed(object? sender, EventArgs e) => TrayOverflowButton.IsChecked = false;
+
+    private void TrayOverflowPopup_Opened(object? sender, EventArgs e) => PositionTrayOverflow();
+
+    private void TrayOverflowCard_SizeChanged(object sender, SizeChangedEventArgs e) => PositionTrayOverflow();
+
+    /// <summary>
+    /// Ícones ocultos: o cartão fica acima da barra (com o mesmo vão dos outros pop-ups) e
+    /// centralizado no botão ^. A posição é relativa ao canto superior esquerdo da barra.
+    /// </summary>
+    private void PositionTrayOverflow()
+    {
+        if (!TrayOverflowPopup.IsOpen || PresentationSource.FromVisual(TrayOverflowButton) is null)
+            return;
+
+        Size card = TrayOverflowCard.RenderSize.Width > 0 ? TrayOverflowCard.RenderSize : TrayOverflowCard.DesiredSize;
+        Point button = TrayOverflowButton.TranslatePoint(new Point(TrayOverflowButton.ActualWidth / 2, 0), Bar);
+        TrayOverflowPopup.HorizontalOffset = Math.Round(button.X - card.Width / 2);
+        TrayOverflowPopup.VerticalOffset = -Math.Round(card.Height + Flyout.GapAboveBar);
+    }
 
     // ── Menu da barra ───────────────────────────────────────────────────────
 

@@ -10,7 +10,7 @@
     <flyouts:Flyout.Resources>
         <!-- Botão das configurações rápidas: ícone (liga/desliga), seta opcional e nome embaixo. -->
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type qs:QuickTile}">
-            <Grid Width="112" Margin="0,0,0,10" Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}">
+            <Grid Width="108" Margin="0,0,0,14" Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}">
                 <StackPanel x:Name="Body">
                     <Border x:Name="Box" Height="48" CornerRadius="6" BorderThickness="1"
                             Background="{DynamicResource TileBackground}" BorderBrush="{DynamicResource DockBorder}"
@@ -34,8 +34,10 @@
                             </Button>
                         </Grid>
                     </Border>
+                    <!-- Até duas linhas (Compartilhamento por proximidade). -->
                     <TextBlock Text="{Binding Label}" FontSize="11" Margin="2,6,2,0" HorizontalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
+                               TextAlignment="Center" TextWrapping="Wrap" MaxHeight="30" LineHeight="14"
+                               LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
                 <!-- Modo Editar: ocultar / mostrar -->
@@ -110,10 +112,12 @@
             <!-- ═══ Página principal ═══ -->
             <StackPanel x:Name="MainPage">
                 <StackPanel Margin="16,18,16,8">
-                    <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}" Focusable="False">
+                    <!-- 3 por linha, 8 px entre eles: a margem negativa absorve o vão depois do último. -->
+                    <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}" Focusable="False"
+                                  Margin="0,0,-8,0">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <WrapPanel ItemWidth="113" />
+                                <WrapPanel ItemWidth="116" HorizontalAlignment="Left" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>

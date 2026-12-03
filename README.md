@@ -168,11 +168,18 @@ O botão ao lado da bandeja mostra os ícones de rede, volume e bateria. Os íco
 | Acessibilidade | Lista com Lupa, Narrador, Teclado virtual e Teclas de aderência. |
 | Economia de energia | Mostra se está ligada. O clique abre a página nas Configurações, porque o Windows não permite que outros apps a liguem. |
 | Legendas ao vivo | Abre/fecha o app de legendas do Windows. |
+| Luz noturna | Liga/desliga. Sem API pública: a dock grava o mesmo estado que as Configurações guardam (blob `bluelightreductionstate` no CloudStore do usuário) e o Windows aplica sozinho. |
+| Hotspot móvel | Compartilha a conexão de internet atual (`NetworkOperatorTetheringManager`). Só aparece se a conexão permitir; a dica mostra o nome da rede e quantos aparelhos estão conectados. |
+| Compartilhamento por proximidade | Alterna entre desligado e o último modo usado (Somente meus dispositivos ou Todos por perto), em `HKCU\...\CDP`, onde as Configurações guardam a opção. |
+| Transmitir | Abre o painel Transmitir do Windows (`ms-settings-connectabledevices:devicediscovery`). O atalho Win+K não serve: ele abre a página dentro das configurações rápidas do Windows, presas à taskbar oculta. |
+| Projetar | Abre o painel Projetar do Windows (Win+P). |
 | Brilho | Controla o monitor principal (onde fica a dock): por DDC/CI em monitor externo ou pelo WMI na tela do notebook. Some se o monitor não aceitar. |
 | Volume | Volume e mudo da saída padrão. A seta lista as saídas de som e troca a padrão. |
 | Rodapé | Bateria e tempo restante; **Editar** (ocultar/mostrar botões) e atalho para as Configurações do Windows. |
 
 Os botões ocultos em **Editar** ficam salvos em `%LOCALAPPDATA%\WindowsDock\settings.json`.
+
+**Atualizações do Windows**: quando há atualização instalada esperando reinício, aparece na bandeja o ícone de atualização com um ponto laranja, como no Windows 11; o clique abre o Windows Update. A dock consulta o Windows Update Agent e as chaves de reinício pendente a cada 10 minutos. Para ver o ícone sem ter atualização pendente, abra a dock com `$env:WINDOWSDOCK_FAKE_UPDATE = '1'`.
 
 ## Como a taskbar do Windows é ocultada e restaurada
 

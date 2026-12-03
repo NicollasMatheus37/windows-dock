@@ -367,13 +367,16 @@
 
                 <Popup x:Name="TrayOverflowPopup"
                        IsOpen="{Binding IsChecked, ElementName=TrayOverflowButton}"
-                       PlacementTarget="{Binding ElementName=TrayOverflowButton}"
-                       Placement="Top"
+                       PlacementTarget="{Binding ElementName=Bar}"
+                       Placement="Relative"
                        StaysOpen="False"
                        AllowsTransparency="True"
                        PopupAnimation="Fade"
+                       Opened="TrayOverflowPopup_Opened"
                        Closed="TrayOverflowPopup_Closed">
-                    <Border Style="{StaticResource PopupCardStyle}">
+                    <!-- Posição calculada no código: acima da barra, centralizado no botão. -->
+                    <Border x:Name="TrayOverflowCard" Style="{StaticResource PopupCardStyle}" Margin="0"
+                            SizeChanged="TrayOverflowCard_SizeChanged">
                         <ItemsControl x:Name="HiddenTrayList" Focusable="False" MaxWidth="170">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -403,6 +406,18 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- Windows Update: reinício pendente (como o ícone da bandeja do Windows 11). -->
+                <Button x:Name="UpdateButton" Style="{StaticResource DockButtonStyle}"
+                        Width="32" Height="40" Click="UpdateButton_Click"
+                        ToolTip="{Binding ToolTip}"
+                        Visibility="{Binding RebootRequired, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                        <Ellipse Width="7" Height="7" Fill="#FFF7A600" Stroke="{DynamicResource DockBackground}" StrokeThickness="1"
+                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-2" />
+                    </Grid>
+                </Button>
             </StackPanel>
 
             <!-- 7b. Configurações rápidas: rede, volume e bateria -->
