@@ -190,9 +190,7 @@
             VerticalAlignment="Bottom"
             CornerRadius="12"
             Background="{DynamicResource DockBackground}"
-            BorderBrush="{DynamicResource DockBorder}"
-            BorderThickness="1"
-            Padding="6,0"
+            Padding="7,0"
             theming:Glass.IsEnabled="True">
         <Border.ContextMenu>
             <ContextMenu>
