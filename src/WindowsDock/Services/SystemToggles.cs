@@ -7,25 +7,28 @@ using WindowsDock.Dock;
 namespace WindowsDock.Services;
 
 /// <summary>
-/// Luz noturna, pelo mesmo controle que o botão das configurações rápidas do Windows usa
-/// (SystemSettings_Display_BlueLight_ManualToggleQuickAction, em SettingsHandlers_Display.dll).
-/// Gravar o estado no CloudStore do registro não funciona nas versões recentes: o Windows
-/// guarda o estado num serviço e nem relê o registro.
+/// Liga/desliga pelo mesmo controle que o botão das configurações rápidas do Windows usa
+/// (um item "...QuickAction" das Configurações; veja <see cref="WindowsSettingItem"/>).
+/// Usado na Luz noturna e no Compartilhamento por proximidade: gravar o estado deles no
+/// registro não funciona, porque o Windows o guarda num serviço e não relê o registro.
 /// </summary>
-public sealed class NightLightService : ObservableObject
+public sealed class SettingToggleService : ObservableObject
 {
-    private const string SettingId = "SystemSettings_Display_BlueLight_ManualToggleQuickAction";
+    public const string NightLightId = "SystemSettings_Display_BlueLight_ManualToggleQuickAction";
+    public const string NearbySharingId = "SystemSettings_SharedExperiences_NearShareQuickAction";
 
+    private readonly string _name;
     private readonly Dispatcher _dispatcher;
     private readonly WindowsSettingItem? _setting;
 
-    public NightLightService(Dispatcher dispatcher)
+    public SettingToggleService(string settingId, string name, Dispatcher dispatcher)
     {
         _dispatcher = dispatcher;
-        _setting = WindowsSettingItem.TryCreate(SettingId);
+        _name = name;
+        _setting = WindowsSettingItem.TryCreate(settingId);
         if (_setting is not null && _setting.Type != 3)
         {
-            Log.Info($"Luz noturna: tipo inesperado ({_setting.Type}); botão desativado");
+            Log.Info($"{name}: tipo inesperado ({_setting.Type}); botão desativado");
             _setting = null;
         }
         IsAvailable = _setting is not null;
@@ -50,7 +53,7 @@ public sealed class NightLightService : ObservableObject
         }
         catch (Exception ex)
         {
-            Log.Error("Falha ao ler a Luz noturna", ex);
+            Log.Error($"Falha ao ler: {_name}", ex);
         }
     }
 
@@ -64,12 +67,12 @@ public sealed class NightLightService : ObservableObject
             if (_setting.SetBool(turnOn))
             {
                 IsOn = turnOn;
-                Log.Info($"Luz noturna {(turnOn ? "ligada" : "desligada")}");
+                Log.Info($"{_name}: {(turnOn ? "ligado" : "desligado")}");
             }
         }
         catch (Exception ex)
         {
-            Log.Error("Falha ao alternar a Luz noturna", ex);
+            Log.Error($"Falha ao alternar: {_name}", ex);
         }
         RefreshLater(TimeSpan.FromSeconds(1.5));
     }
@@ -190,62 +193,34 @@ public sealed class HotspotService : ObservableObject
 }
 
 /// <summary>
-/// Compartilhamento por proximidade: só mostra o estado. Ele fica em HKCU\...\CDP\SettingsPage
-/// (e em HKCU\...\CDP), mas gravar ali não muda nada enquanto o Windows roda: o serviço guarda o
-/// estado na memória e só as Configurações conseguem avisá-lo. Por isso o botão abre a página
-/// das Configurações, como o da Economia de energia.
+/// Modo do Compartilhamento por proximidade (só para a dica do botão): Somente meus
+/// dispositivos ou Todos nas proximidades, como as Configurações guardam em
+/// HKCU\...\CDP\SettingsPage. Ligar e desligar é pelo <see cref="SettingToggleService"/>.
 /// </summary>
-public sealed class NearbySharingService : ObservableObject
+public static class NearbySharingMode
 {
     private const string SettingsPageKey = @"Software\Microsoft\Windows\CurrentVersion\CDP\SettingsPage";
     private const string Key = @"Software\Microsoft\Windows\CurrentVersion\CDP";
     private const string NearShare = "NearShareChannelUserAuthzPolicy";
 
-    public const string SettingsUri = "ms-settings:crossdevice";
-
-    public NearbySharingService() => Refresh();
-
-    private bool _isAvailable;
-    public bool IsAvailable { get => _isAvailable; private set => Set(ref _isAvailable, value); }
-
-    private int _mode;
-    /// <summary>0 = desligado, 1 = somente meus dispositivos, 2 = todos por perto.</summary>
-    public int Mode
+    public static string Describe(bool isOn)
     {
-        get => _mode;
-        private set
-        {
-            if (Set(ref _mode, value))
-            {
-                OnPropertyChanged(nameof(IsOn));
-                OnPropertyChanged(nameof(Description));
-            }
-        }
-    }
-
-    public bool IsOn => Mode != 0;
-
-    public string Description => Mode switch
-    {
-        1 => "Somente meus dispositivos",
-        2 => "Todos nas proximidades",
-        _ => "Desativado",
-    };
-
-    public void Refresh()
-    {
+        if (!isOn)
+            return "Desativado";
         try
         {
             using var page = Registry.CurrentUser.OpenSubKey(SettingsPageKey);
             using var key = Registry.CurrentUser.OpenSubKey(Key);
-            object? value = page?.GetValue(NearShare) ?? key?.GetValue(NearShare);
-            IsAvailable = page is not null || key is not null;
-            Mode = value is int mode ? Math.Clamp(mode, 0, 2) : 0;
+            return (page?.GetValue(NearShare) ?? key?.GetValue(NearShare)) switch
+            {
+                1 => "Somente meus dispositivos",
+                2 => "Todos nas proximidades",
+                _ => "Ativado",
+            };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Log.Error("Falha ao ler o Compartilhamento por proximidade", ex);
-            IsAvailable = false;
+            return "Ativado";
         }
     }
 }

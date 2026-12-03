@@ -77,9 +77,9 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         Bluetooth = new BluetoothService();
         Power = new PowerService(dispatcher);
         Accessibility = new AccessibilityService();
-        NightLight = new NightLightService(dispatcher);
+        NightLight = new SettingToggleService(SettingToggleService.NightLightId, "Luz noturna", dispatcher);
         Hotspot = new HotspotService(dispatcher);
-        NearbySharing = new NearbySharingService();
+        NearbySharing = new SettingToggleService(SettingToggleService.NearbySharingId, "Compartilhamento por proximidade", dispatcher);
         Updates = new WindowsUpdateService(dispatcher);
 
         WifiTile = new QuickTile("wifi", "\uE701", () => _ = Radios.SetWifiAsync(!Radios.WifiOn), QuickPage.Wifi);
@@ -100,8 +100,8 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
             { Label = "Luz noturna" };
         HotspotTile = new QuickTile("hotspot", "", () => _ = Hotspot.ToggleAsync())
             { Label = "Hotspot móvel" };
-        NearbySharingTile = new QuickTile("nearbysharing", "", () => OpenSettings(NearbySharingService.SettingsUri))
-            { Label = "Compartilhamento por proximidade", ClosesFlyout = true };
+        NearbySharingTile = new QuickTile("nearbysharing", "", () => NearbySharing.Toggle())
+            { Label = "Compartilhamento por proximidade" };
         // Win+K abre a página Transmitir dentro das configurações rápidas do Windows, que ficam
         // presas à taskbar oculta; este endereço abre o mesmo painel de Transmitir sozinho.
         CastTile = new QuickTile("cast", "", () => OpenSettings("ms-settings-connectabledevices:devicediscovery"))
@@ -153,9 +153,9 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
     public BluetoothService Bluetooth { get; }
     public PowerService Power { get; }
     public AccessibilityService Accessibility { get; }
-    public NightLightService NightLight { get; }
+    public SettingToggleService NightLight { get; }
     public HotspotService Hotspot { get; }
-    public NearbySharingService NearbySharing { get; }
+    public SettingToggleService NearbySharing { get; }
     public WindowsUpdateService Updates { get; }
 
     public ObservableCollection<QuickTile> Tiles { get; }
@@ -238,8 +238,7 @@ public sealed class QuickSettingsModel : ObservableObject, IDisposable
         HotspotTile.ToolTip = Hotspot.Detail;
         NearbySharingTile.IsAvailable = NearbySharing.IsAvailable;
         NearbySharingTile.IsOn = NearbySharing.IsOn;
-        NearbySharingTile.ToolTip = $"{NearbySharing.Description}. Abre nas Configurações para mudar " +
-                                    "(o Windows não deixa outros apps mudarem).";
+        NearbySharingTile.ToolTip = $"Compartilhamento por proximidade: {NearbySharingMode.Describe(NearbySharing.IsOn)}";
         OnPropertyChanged(nameof(NetworkGlyph));
     }
 
