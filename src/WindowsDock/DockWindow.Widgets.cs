@@ -6,20 +6,30 @@ using WindowsDock.Flyouts;
 
 namespace WindowsDock;
 
-/// <summary>Widgets da barra: mídia e configurações rápidas.</summary>
+/// <summary>Widgets da barra: mídia, clima, desempenho e configurações rápidas.</summary>
 public partial class DockWindow
 {
     // ── Configurações rápidas ───────────────────────────────────────────────
 
-    private void QuickSettingsButton_Click(object sender, RoutedEventArgs e)
+    /// <summary>Abre o pop-up do botão, a menos que este mesmo clique tenha acabado de fechá-lo.</summary>
+    private void ToggleFlyout(FrameworkElement anchor, Func<Flyout> create)
     {
-        if (ReferenceEquals(_flyoutClosedByClickOn, QuickSettingsButton))
+        if (ReferenceEquals(_flyoutClosedByClickOn, anchor))
         {
             _flyoutClosedByClickOn = null; // o clique só fechou o pop-up
             return;
         }
-        new QuickSettingsFlyout(QuickSettings).ShowAbove(QuickSettingsButton, Bar);
+        create().ShowAbove(anchor, Bar);
     }
+
+    private void QuickSettingsButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleFlyout(QuickSettingsButton, () => new QuickSettingsFlyout(QuickSettings));
+
+    private void WeatherButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleFlyout(WeatherButton, () => new WeatherFlyout(Weather));
+
+    private void PerformanceButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleFlyout(PerformanceButton, () => new PerformanceFlyout(Performance));
 
     /// <summary>Rolar o mouse sobre os ícones muda o volume, como na taskbar do Windows.</summary>
     private void QuickSettingsButton_MouseWheel(object sender, MouseWheelEventArgs e)

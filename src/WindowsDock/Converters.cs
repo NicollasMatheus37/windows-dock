@@ -60,3 +60,23 @@ public sealed class SystemTrayIconVisibilityConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>WeatherKind → desenho "Weather.&lt;kind&gt;" de Themes/WeatherIcons.xaml.</summary>
+public sealed class WeatherIconConverter : IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is Services.WeatherKind kind ? System.Windows.Application.Current.TryFindResource($"Weather.{kind}") : null;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Porcentagem (0–100, ou nulo) → escala 0–1, para barras de uso.</summary>
+public sealed class PercentToScaleConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is double percent ? Math.Clamp(percent / 100, 0, 1) : 0.0;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

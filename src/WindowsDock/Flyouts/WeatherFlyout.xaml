@@ -1,0 +1,180 @@
+<flyouts:Flyout x:Class="WindowsDock.Flyouts.WeatherFlyout"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:flyouts="clr-namespace:WindowsDock.Flyouts"
+                xmlns:services="clr-namespace:WindowsDock.Services"
+                Title="Clima">
+
+    <flyouts:Flyout.Resources>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="4,14,0,6" />
+            <Setter Property="Foreground" Value="{DynamicResource DockSecondaryForeground}" />
+        </Style>
+        <Style x:Key="IconText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </flyouts:Flyout.Resources>
+
+    <Border Style="{StaticResource FlyoutCardStyle}" Padding="16">
+        <Grid Width="380">
+            <!-- ═══ Previsão ═══ -->
+            <StackPanel x:Name="ForecastPage">
+                <!-- Agora -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Width="60" Height="60" Source="{Binding Kind, Converter={StaticResource WeatherIcon}}" />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Temperature}" FontSize="34" FontWeight="Light" />
+                        <TextBlock Text="{Binding Description}" FontSize="13" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource DockButtonStyle}" Padding="8,6" VerticalAlignment="Top"
+                            Click="ChangeLocation_Click" ToolTip="Mudar o local">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE707;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding City}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Text="{Binding Details}" Margin="4,8,0,0" Foreground="{DynamicResource DockSecondaryForeground}" />
+                <Border Margin="0,10,0,0" Padding="10,8" CornerRadius="6" Background="{DynamicResource TileBackground}"
+                        Visibility="{Binding Error, Converter={StaticResource NotEmptyToVis}}">
+                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Próximas horas -->
+                <TextBlock Text="Próximas horas" Style="{StaticResource SectionTitle}" />
+                <ItemsControl ItemsSource="{Binding Hourly}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" Columns="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type services:HourlyForecast}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding Hour}" FontSize="11" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource DockSecondaryForeground}" />
+                                <Image Width="26" Height="26" Margin="0,4"
+                                       Source="{Binding Kind, Converter={StaticResource WeatherIcon}}" />
+                                <TextBlock Text="{Binding Temperature}" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Precipitation}" FontSize="10" HorizontalAlignment="Center"
+                                           Foreground="{StaticResource WxRain}"
+                                           Visibility="{Binding Precipitation, Converter={StaticResource NotEmptyToVis}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Próximos dias -->
+                <TextBlock Text="Próximos dias" Style="{StaticResource SectionTitle}" />
+                <ItemsControl ItemsSource="{Binding Daily}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type services:DailyForecast}">
+                            <Grid Margin="4,3" ToolTip="{Binding Description}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48" />
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="44" />
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Day}" VerticalAlignment="Center" />
+                                <Image Grid.Column="1" Width="22" Height="22" HorizontalAlignment="Left"
+                                       Source="{Binding Kind, Converter={StaticResource WeatherIcon}}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Description}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" FontSize="11"
+                                           Foreground="{DynamicResource DockSecondaryForeground}" />
+                                <TextBlock Grid.Column="3" Text="{Binding Precipitation}" VerticalAlignment="Center"
+                                           HorizontalAlignment="Right" FontSize="11" Foreground="{StaticResource WxRain}" />
+                                <TextBlock Grid.Column="4" Text="{Binding Min}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource DockSecondaryForeground}" />
+                                <TextBlock Grid.Column="5" Text="{Binding Max}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                           FontWeight="SemiBold" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Rodapé -->
+                <Grid Margin="4,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource DockSecondaryForeground}">
+                        <Run Text="{Binding UpdatedAt, Mode=OneWay}" /><Run Text=" · Dados: Open-Meteo" />
+                    </TextBlock>
+                    <Button Grid.Column="1" Style="{StaticResource DockButtonStyle}" Width="30" Height="28"
+                            Click="Refresh_Click" ToolTip="Atualizar agora">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="12" />
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <!-- ═══ Local ═══ -->
+            <StackPanel x:Name="LocationPage" Visibility="Collapsed">
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource DockButtonStyle}" Width="32" Height="32" Click="Back_Click" ToolTip="Voltar">
+                        <TextBlock Text="&#xE72B;" Style="{StaticResource IconText}" FontSize="14" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="Local do clima" FontSize="14" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                </Grid>
+
+                <Button x:Name="CurrentLocationButton" Style="{StaticResource RowButtonStyle}" Click="UseCurrentLocation_Click">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE81D;" Style="{StaticResource IconText}" FontSize="15" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="Usar minha localização" />
+                            <TextBlock Text="Localização do Windows" FontSize="11"
+                                       Foreground="{DynamicResource DockSecondaryForeground}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="13"
+                                   Foreground="{DynamicResource DockAccent}"
+                                   Visibility="{Binding UseCurrentLocation, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
+                </Button>
+
+                <TextBlock Text="Ou escolha uma cidade" Style="{StaticResource SectionTitle}" />
+                <Grid>
+                    <TextBox x:Name="SearchBox" KeyDown="SearchBox_KeyDown" TextChanged="SearchBox_TextChanged" />
+                    <TextBlock x:Name="SearchHint" Text="Digite o nome da cidade e tecle Enter" Margin="8,0,0,2"
+                               VerticalAlignment="Center" IsHitTestVisible="False"
+                               Foreground="{DynamicResource DockSecondaryForeground}" />
+                </Grid>
+                <TextBlock x:Name="SearchMessage" Margin="4,8,0,0" TextWrapping="Wrap" Visibility="Collapsed"
+                           Foreground="{DynamicResource DockSecondaryForeground}" />
+                <ItemsControl x:Name="SearchResults" Margin="0,6,0,0" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type services:CityResult}">
+                            <Button Style="{StaticResource RowButtonStyle}" Margin="0,1" Click="City_Click">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource DockSecondaryForeground}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+    </Border>
+</flyouts:Flyout>

@@ -11,6 +11,8 @@ public sealed class DockSettings
     /// <summary>Botões das configurações rápidas que o usuário ocultou em "Editar".</summary>
     public List<string> HiddenQuickSettings { get; set; } = new();
 
+    public WeatherSettings Weather { get; set; } = new();
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -58,4 +60,15 @@ public sealed class DockSettings
             Log.Error("Falha ao salvar settings.json", ex);
         }
     }
+}
+
+/// <summary>Local do clima: a localização do Windows ou uma cidade escolhida.</summary>
+public sealed class WeatherSettings
+{
+    public bool UseCurrentLocation { get; set; } = true;
+
+    /// <summary>Cidade escolhida (quando UseCurrentLocation é falso).</summary>
+    public string? City { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
 }

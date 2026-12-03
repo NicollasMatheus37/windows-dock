@@ -208,6 +208,8 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <!-- 1. Iniciar -->
@@ -285,8 +287,46 @@
                 </Button>
             </StackPanel>
 
+            <!-- 4. Clima: ícone, °C e cidade -->
+            <Button x:Name="WeatherButton" Grid.Column="3"
+                    Style="{StaticResource DockButtonStyle}"
+                    Height="44" Margin="2,0" Padding="8,0"
+                    ToolTip="{Binding ToolTip}"
+                    Click="WeatherButton_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Image Width="26" Height="26" Source="{Binding Kind, Converter={StaticResource WeatherIcon}}" />
+                    <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Temperature, StringFormat={}{0}C}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding City}" FontSize="11" MaxWidth="110" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource DockSecondaryForeground}" />
+                    </StackPanel>
+                </StackPanel>
+            </Button>
+
+            <!-- 5. Desempenho: CPU e RAM -->
+            <Button x:Name="PerformanceButton" Grid.Column="4"
+                    Style="{StaticResource DockButtonStyle}"
+                    Height="44" Margin="2,0" Padding="8,0"
+                    ToolTip="{Binding ToolTip}"
+                    Click="PerformanceButton_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="CPU" FontSize="11" Foreground="{DynamicResource DockSecondaryForeground}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Cpu, StringFormat={}{0:0}%}" MinWidth="34" TextAlignment="Right" FontWeight="SemiBold" />
+                    <TextBlock Grid.Row="1" Text="RAM" FontSize="11" Foreground="{DynamicResource DockSecondaryForeground}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Ram, StringFormat={}{0:0}%}" MinWidth="34" TextAlignment="Right" FontWeight="SemiBold" />
+                </Grid>
+            </Button>
+
             <!-- 7. Bandeja do sistema -->
-            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
                 <ToggleButton x:Name="TrayOverflowButton"
                               Style="{StaticResource DockButtonStyle}"
                               Width="28" Height="40"
@@ -336,7 +376,7 @@
             </StackPanel>
 
             <!-- 7b. Configurações rápidas: rede, volume e bateria -->
-            <Button x:Name="QuickSettingsButton" Grid.Column="4"
+            <Button x:Name="QuickSettingsButton" Grid.Column="6"
                     Style="{StaticResource DockButtonStyle}"
                     Height="40" Margin="2,0,0,0" Padding="8,0"
                     ToolTip="{Binding BarToolTip}"
@@ -351,7 +391,7 @@
             </Button>
 
             <!-- 8. Relógio e data (o próximo evento da agenda entra na etapa 6) -->
-            <Button x:Name="ClockButton" Grid.Column="5"
+            <Button x:Name="ClockButton" Grid.Column="7"
                     Style="{StaticResource DockButtonStyle}"
                     Height="44" Margin="4,0,0,0" Padding="10,0"
                     Click="ClockButton_Click">

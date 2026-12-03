@@ -31,6 +31,8 @@
     <local:InverseBoolConverter x:Key="InverseBool" />
     <local:BoolToVisibilityConverter x:Key="BoolToVis" />
     <local:NotEmptyToVisibilityConverter x:Key="NotEmptyToVis" />
+    <local:WeatherIconConverter x:Key="WeatherIcon" />
+    <local:PercentToScaleConverter x:Key="PercentToScale" />
 
     <!-- Botão genérico da dock: fundo arredondado só no hover/pressionado. -->
     <Style x:Key="DockButtonStyle" TargetType="ButtonBase">

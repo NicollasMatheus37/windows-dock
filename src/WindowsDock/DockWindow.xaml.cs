@@ -29,6 +29,8 @@ public partial class DockWindow : AppBarWindow, IDropSurface
     public DragController Drag { get; }
     public QuickSettingsModel QuickSettings { get; }
     public MediaService Media { get; }
+    public WeatherService Weather { get; }
+    public PerformanceService Performance { get; }
 
     public event EventHandler? ExitRequested;
 
@@ -51,7 +53,15 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         QuickSettingsButton.DataContext = QuickSettings;
         Media = new MediaService(Dispatcher);
         MediaWidget.DataContext = Media;
-        Closed += (_, _) => QuickSettings.Dispose();
+        Weather = new WeatherService(Dispatcher);
+        WeatherButton.DataContext = Weather;
+        Performance = new PerformanceService(Dispatcher);
+        PerformanceButton.DataContext = Performance;
+        Closed += (_, _) =>
+        {
+            QuickSettings.Dispose();
+            Performance.Dispose();
+        };
 
         _clockTimer = new DispatcherTimer(DispatcherPriority.Normal);
         _clockTimer.Tick += (_, _) => UpdateClock();

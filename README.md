@@ -1,6 +1,6 @@
 # Windows Dock
 
-Dock personalizada que substitui a barra de tarefas do Windows no monitor principal: Iniciar, janelas abertas, bandeja do sistema e (nas próximas etapas) widgets de mídia, clima, desempenho, agenda e uso do Claude, tudo numa barra de vidro fosco.
+Dock personalizada que substitui a barra de tarefas do Windows no monitor principal: Iniciar, janelas abertas, bandeja do sistema e widgets de mídia, clima, desempenho e (nas próximas etapas) agenda e uso do Claude, tudo numa barra de vidro fosco.
 
 Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/ManagedShell). A especificação completa está em [docs/SPEC.md](docs/SPEC.md).
 
@@ -12,7 +12,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | 2 | Visual: vidro fosco, tema claro/escuro, relógio | ✅ |
 | 3 | Apps fixados, separadores e pastas | ✅ |
 | 4 | Configurações rápidas e mídia | ✅ |
-| 5 | Clima e desempenho | — |
+| 5 | Clima e desempenho | ✅ |
 | 6 | Google Calendar | — |
 | 7 | Uso do Claude | — |
 | 8 | Painel de configurações e início com o Windows | — |
@@ -74,6 +74,23 @@ O layout fica em `%LOCALAPPDATA%\WindowsDock\dock.json`. Para reimportar os fixa
 - **Fonte**: os controles de mídia do Windows (`GlobalSystemMediaTransportControlsSessionManager`), os mesmos do pop-up de volume. Funciona com Spotify, navegadores, Media Player etc.
 - **Clique na capa**: traz o player para a frente, ou o abre se não estiver aberto.
 
+## Clima
+
+- **Na barra**: ícone, temperatura em °C e cidade. Atualiza a cada 15 minutos.
+- **Dados**: [Open-Meteo](https://open-meteo.com/), gratuito e sem chave.
+- **Local**: pela localização do Windows (o nome da cidade vem do [Nominatim](https://nominatim.org/), do OpenStreetMap) ou por uma cidade fixa. Para trocar, clique no nome da cidade no pop-up e busque outra, ou escolha **Usar minha localização**. Se o acesso à localização estiver negado, o pop-up já abre na busca.
+- **Pop-up**: condição atual (sensação, umidade, vento), as próximas 8 horas e os próximos 7 dias com mínima, máxima e chance de chuva.
+
+## Desempenho
+
+- **Na barra**: uso de CPU e RAM em %, atualizado a cada 2 segundos.
+- **Pop-up**:
+  - CPU, memória, GPU e disco, cada um com barra e linha de detalhe (frequência, "14,0 de 16 GB", memória da GPU, espaço usado no C:).
+  - Velocidade da rede ↓↑.
+  - Os 3 apps mais pesados em CPU, com ícone e memória. Processos do Windows ficam de fora.
+  - Botão **Abrir Gerenciador de Tarefas**.
+- **Fonte**: os contadores de desempenho do Windows (PDH), os mesmos do Gerenciador de Tarefas. GPU, disco, rede e processos só são medidos enquanto o pop-up está aberto.
+
 ## Configurações rápidas
 
 O botão ao lado da bandeja mostra os ícones de rede, volume e bateria. Os ícones equivalentes do Windows são escondidos da bandeja para não aparecerem duas vezes. Rolar a rodinha do mouse sobre o botão muda o volume; clicar abre o pop-up.
@@ -116,7 +133,7 @@ Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - `dock.log`: log da dock e do watchdog
 - `dock.json`: layout da barra (apps fixados, separadores, pastas)
-- `settings.json`: preferências (por enquanto, os botões ocultos das configurações rápidas)
+- `settings.json`: preferências (botões ocultos das configurações rápidas e local do clima)
 - `Atalhos\`: cópias dos atalhos importados
 - `taskbar-state.txt`: estado original da taskbar; só existe enquanto ela está oculta pela dock
 
@@ -136,7 +153,7 @@ src/WindowsDock/
   App.xaml(.cs)           ciclo de vida, ManagedShell, tratamento de erros
   DockWindow.xaml(.cs)    a barra (AppBar do ManagedShell)
   DockWindow.Items.cs     cliques, menus e área de soltar dos itens da barra
-  DockWindow.Widgets.cs   widget de mídia e botão de configurações rápidas
+  DockWindow.Widgets.cs   widgets da barra: mídia, clima, desempenho, configurações rápidas
   Services/
     AudioService.cs       volume, mudo e saída de som (Core Audio)
     BrightnessService.cs  brilho por DDC/CI ou WMI
@@ -146,6 +163,9 @@ src/WindowsDock/
     PowerService.cs       bateria e Economia de energia
     AccessibilityService.cs Lupa, Narrador, Teclado virtual, Teclas de aderência, Legendas ao vivo
     MediaService.cs       mídia tocando agora
+    WeatherService.cs     clima (Open-Meteo) e local
+    PerformanceService.cs CPU, RAM, GPU, disco, rede e apps mais pesados
+    Pdh.cs                contadores de desempenho do Windows
   QuickSettings/
     QuickSettingsModel.cs botões e estado das configurações rápidas
   Settings/DockSettings.cs settings.json
@@ -161,6 +181,8 @@ src/WindowsDock/
     Flyout.cs             base dos pop-ups (janela de vidro acima da barra)
     FolderFlyout.xaml(.cs) pop-up de pasta
     QuickSettingsFlyout.xaml(.cs) pop-up de configurações rápidas
+    WeatherFlyout.xaml(.cs) previsão e escolha do local
+    PerformanceFlyout.xaml(.cs) detalhes de desempenho
   Shell/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia
@@ -169,5 +191,6 @@ src/WindowsDock/
     ThemeManager.cs       tema claro/escuro e cor de destaque do Windows
     Glass.cs              vidro fosco (acrílico) recortado em cantos arredondados
   Themes/Dock.xaml        pincéis e estilos (botões, menus, tooltips, pop-ups)
+  Themes/WeatherIcons.xaml ícones vetoriais do clima
 docs/SPEC.md              especificação
 ```
