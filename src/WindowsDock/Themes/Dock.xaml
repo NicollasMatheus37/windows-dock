@@ -1,0 +1,93 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:WindowsDock">
+
+    <!-- Paleta provisória (etapa 1). Tema claro/escuro e vidro fosco entram na etapa 2. -->
+    <SolidColorBrush x:Key="DockBackground" Color="#E61F1F1F" />
+    <SolidColorBrush x:Key="DockBorder" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="DockForeground" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="DockHover" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="DockPressed" Color="#10FFFFFF" />
+    <SolidColorBrush x:Key="DockIndicator" Color="#99FFFFFF" />
+    <SolidColorBrush x:Key="DockAccent" Color="#FF4CC2FF" />
+    <SolidColorBrush x:Key="DockFlashing" Color="#55FF9F1C" />
+    <SolidColorBrush x:Key="PopupBackground" Color="#F22B2B2B" />
+
+    <local:InverseBoolConverter x:Key="InverseBool" />
+
+    <!-- Botão genérico da dock: fundo arredondado só no hover/pressionado. -->
+    <Style x:Key="DockButtonStyle" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="{StaticResource DockForeground}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource DockHover}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource DockPressed}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Botão de janela aberta: ícone + traço indicador (pequeno = aberto, maior na cor de destaque = em foco). -->
+    <Style x:Key="TaskButtonStyle" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Margin" Value="2,0" />
+        <Setter Property="ToolTip" Value="{Binding Title}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
+                        <Image Source="{Binding Icon}" Width="24" Height="24"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
+                                VerticalAlignment="Bottom" Margin="0,0,0,2"
+                                Background="{StaticResource DockIndicator}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource DockHover}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource DockPressed}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding State}" Value="Active">
+                            <Setter TargetName="Indicator" Property="Width" Value="16" />
+                            <Setter TargetName="Indicator" Property="Background" Value="{StaticResource DockAccent}" />
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource DockPressed}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="Flashing">
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource DockFlashing}" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PopupCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource PopupBackground}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DockBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+
+</ResourceDictionary>
