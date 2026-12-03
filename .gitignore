@@ -482,3 +482,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Credenciais locais (Google Cloud etc.): nunca versionar
+.secret/
+client_secret*.json

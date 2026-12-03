@@ -1,6 +1,6 @@
 # Windows Dock
 
-Dock personalizada que substitui a barra de tarefas do Windows no monitor principal: Iniciar, janelas abertas, bandeja do sistema e widgets de mídia, clima, desempenho e (nas próximas etapas) agenda e uso do Claude, tudo numa barra de vidro fosco.
+Dock personalizada que substitui a barra de tarefas do Windows no monitor principal: Iniciar, janelas abertas, bandeja do sistema e widgets de mídia, clima, desempenho, agenda e (na próxima etapa) uso do Claude, tudo numa barra de vidro fosco.
 
 Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/ManagedShell). A especificação completa está em [docs/SPEC.md](docs/SPEC.md).
 
@@ -13,7 +13,7 @@ Feita em C# + WPF (.NET 8) sobre o [ManagedShell](https://github.com/cairoshell/
 | 3 | Apps fixados, separadores e pastas | ✅ |
 | 4 | Configurações rápidas e mídia | ✅ |
 | 5 | Clima e desempenho | ✅ |
-| 6 | Google Calendar | — |
+| 6 | Google Calendar | ✅ |
 | 7 | Uso do Claude | — |
 | 8 | Painel de configurações e início com o Windows | — |
 
@@ -35,7 +35,7 @@ Para sair, clique direito na barra → **Sair da dock**. A taskbar do Windows vo
 
 - **Vidro fosco**: desfoque acrílico do DWM (`SetWindowCompositionAttribute`) recortado no formato arredondado da barra e dos pop-ups ([Theming/Glass.cs](src/WindowsDock/Theming/Glass.cs)). Pop-ups e menus usam o mesmo vidro via o estilo `PopupCardStyle` ou o attached property `theming:Glass.IsEnabled`.
 - **Tema**: segue o tema claro/escuro do sistema (o mesmo da barra de tarefas) e a cor de destaque do Windows, trocando ao vivo quando você muda nas Configurações ([Theming/ThemeManager.cs](src/WindowsDock/Theming/ThemeManager.cs)). Os pincéis ficam em [Themes/Dock.xaml](src/WindowsDock/Themes/Dock.xaml) e devem ser usados com `DynamicResource`.
-- **Relógio**: hora em 24 h e data no formato regional; clique abre a central de notificações do Windows (o pop-up da agenda vem na etapa 6).
+- **Relógio**: hora em 24 h e data no formato regional; o clique abre o pop-up da agenda.
 
 Para testar o outro tema sem mudar o Windows:
 
@@ -90,6 +90,31 @@ O layout fica em `%LOCALAPPDATA%\WindowsDock\dock.json`. Para reimportar os fixa
   - Os 3 apps mais pesados em CPU, com ícone e memória. Processos do Windows ficam de fora.
   - Botão **Abrir Gerenciador de Tarefas**.
 - **Fonte**: os contadores de desempenho do Windows (PDH), os mesmos do Gerenciador de Tarefas. GPU, disco, rede e processos só são medidos enquanto o pop-up está aberto.
+
+## Google Agenda
+
+- **Na barra**: ao lado do relógio, o evento em andamento ou o próximo de hoje, com a cor da agenda e "Agora · até 15:00", "em 25 min" ou "às 15:00". Eventos de dia todo não aparecem na barra.
+- **Pop-up** (clique no relógio):
+  - Eventos do dia, com os de dia todo primeiro. Os que já terminaram ficam apagados.
+  - Setas (ou ← →) mudam o dia; **Hoje** volta.
+  - Clicar num evento o abre no Google Agenda. **Entrar** abre o link da reunião (Meet etc.).
+  - No **⋯**: central de notificações do Windows, trocar a credencial e desconectar a conta.
+- **Dados**: Google Calendar API, somente leitura, das agendas marcadas como visíveis no Google Agenda. Eventos recusados ficam de fora. Atualiza a cada 5 minutos.
+- **Segurança**: a credencial do app e o token de acesso ficam no Gerenciador de Credenciais do Windows (WindowsDock:GoogleClient e WindowsDock:GoogleToken), não em arquivo.
+
+### Criar a credencial no Google Cloud (uma vez só, gratuita)
+
+1. Acesse o [Google Cloud Console](https://console.cloud.google.com/) e crie um projeto (ex.: "Windows Dock").
+2. Ative a [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) no projeto.
+3. Abra o [Google Auth Platform](https://console.cloud.google.com/auth/overview) e clique em **Começar**: nome do app (ex.: "Windows Dock"), seu e-mail de suporte, público **Externo** e seu e-mail de contato.
+4. Em **Público**, escolha uma das opções:
+   - **Mais simples**: em **Usuários de teste**, adicione o seu Gmail. Em modo "Teste", o Google derruba o acesso a cada 7 dias; a dock avisa "A conexão com o Google expirou" e basta conectar de novo.
+   - **Sem reconectar toda semana**: clique em **Publicar app** (status "Em produção"). O Google exige antes, em **Branding**, uma página inicial e uma política de privacidade públicas (um gist público serve).
+   - Nos dois casos o Google mostra o aviso "O Google não verificou este app" ao conectar: clique em **Avançado** → **Acessar …**. O app é seu e só você o usa.
+5. Em **Clientes**, clique em **Criar cliente**, escolha o tipo **App para computador** e, depois de criar, baixe o JSON (client_secret_….json).
+6. Na dock: clique no relógio → **Escolher arquivo JSON…** → **Conectar com o Google**, e permita o acesso no navegador **marcando a caixa da agenda** (o Google deixa desmarcar cada permissão; sem ela a dock pede para conectar de novo).
+
+Depois de importado, o JSON pode ser apagado. Se guardá-lo dentro do projeto, use a pasta `.secret/`, que o git ignora. Para trocar de conta, use **⋯ → Desconectar conta** e conecte de novo.
 
 ## Configurações rápidas
 
@@ -153,7 +178,7 @@ src/WindowsDock/
   App.xaml(.cs)           ciclo de vida, ManagedShell, tratamento de erros
   DockWindow.xaml(.cs)    a barra (AppBar do ManagedShell)
   DockWindow.Items.cs     cliques, menus e área de soltar dos itens da barra
-  DockWindow.Widgets.cs   widgets da barra: mídia, clima, desempenho, configurações rápidas
+  DockWindow.Widgets.cs   widgets da barra: mídia, clima, desempenho, configurações rápidas, agenda
   Services/
     AudioService.cs       volume, mudo e saída de som (Core Audio)
     BrightnessService.cs  brilho por DDC/CI ou WMI
@@ -164,6 +189,9 @@ src/WindowsDock/
     AccessibilityService.cs Lupa, Narrador, Teclado virtual, Teclas de aderência, Legendas ao vivo
     MediaService.cs       mídia tocando agora
     WeatherService.cs     clima (Open-Meteo) e local
+    CalendarService.cs    eventos do Google Agenda e próximo evento
+    GoogleAuth.cs         OAuth do Google (loopback + PKCE)
+    CredentialStore.cs    Gerenciador de Credenciais do Windows
     PerformanceService.cs CPU, RAM, GPU, disco, rede e apps mais pesados
     Pdh.cs                contadores de desempenho do Windows
   QuickSettings/
@@ -183,6 +211,7 @@ src/WindowsDock/
     QuickSettingsFlyout.xaml(.cs) pop-up de configurações rápidas
     WeatherFlyout.xaml(.cs) previsão e escolha do local
     PerformanceFlyout.xaml(.cs) detalhes de desempenho
+    CalendarFlyout.xaml(.cs) eventos do dia e conexão com o Google
   Shell/
     TaskbarController.cs  oculta/restaura a taskbar do Explorer
     Watchdog.cs           processo vigia

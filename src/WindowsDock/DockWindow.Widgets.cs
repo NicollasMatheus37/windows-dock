@@ -6,7 +6,7 @@ using WindowsDock.Flyouts;
 
 namespace WindowsDock;
 
-/// <summary>Widgets da barra: mídia, clima, desempenho e configurações rápidas.</summary>
+/// <summary>Widgets da barra: mídia, clima, desempenho, configurações rápidas e agenda.</summary>
 public partial class DockWindow
 {
     // ── Configurações rápidas ───────────────────────────────────────────────
@@ -30,6 +30,9 @@ public partial class DockWindow
 
     private void PerformanceButton_Click(object sender, RoutedEventArgs e) =>
         ToggleFlyout(PerformanceButton, () => new PerformanceFlyout(Performance));
+
+    private void ClockButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleFlyout(ClockButton, () => new CalendarFlyout(Calendar));
 
     /// <summary>Rolar o mouse sobre os ícones muda o volume, como na taskbar do Windows.</summary>
     private void QuickSettingsButton_MouseWheel(object sender, MouseWheelEventArgs e)

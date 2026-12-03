@@ -31,6 +31,7 @@ public partial class DockWindow : AppBarWindow, IDropSurface
     public MediaService Media { get; }
     public WeatherService Weather { get; }
     public PerformanceService Performance { get; }
+    public CalendarService Calendar { get; }
 
     public event EventHandler? ExitRequested;
 
@@ -57,6 +58,8 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         WeatherButton.DataContext = Weather;
         Performance = new PerformanceService(Dispatcher);
         PerformanceButton.DataContext = Performance;
+        Calendar = new CalendarService(Dispatcher);
+        NextEventPanel.DataContext = Calendar;
         Closed += (_, _) =>
         {
             QuickSettings.Dispose();
@@ -112,6 +115,7 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         ClockTime.Text = now.ToString("HH:mm", CultureInfo.CurrentCulture); // sempre 24 h
         ClockDate.Text = now.ToString("d", CultureInfo.CurrentCulture);
         ClockButton.ToolTip = now.ToString("D", CultureInfo.CurrentCulture);
+        Calendar.Tick();
 
         // Agenda o próximo tique para a virada do minuto.
         _clockTimer.Stop();
@@ -119,8 +123,6 @@ public partial class DockWindow : AppBarWindow, IDropSurface
                                + TimeSpan.FromMilliseconds(50);
         _clockTimer.Start();
     }
-
-    private void ClockButton_Click(object sender, RoutedEventArgs e) => ShellHelper.ShowNotificationCenter();
 
     protected override void OnSourceInitialized(object sender, EventArgs e)
     {

@@ -390,14 +390,29 @@
                 </StackPanel>
             </Button>
 
-            <!-- 8. Relógio e data (o próximo evento da agenda entra na etapa 6) -->
+            <!-- 8. Próximo evento da agenda + relógio e data -->
             <Button x:Name="ClockButton" Grid.Column="7"
                     Style="{StaticResource DockButtonStyle}"
                     Height="44" Margin="4,0,0,0" Padding="10,0"
                     Click="ClockButton_Click">
-                <StackPanel>
-                    <TextBlock x:Name="ClockTime" HorizontalAlignment="Right" Text="00:00" />
-                    <TextBlock x:Name="ClockDate" HorizontalAlignment="Right" Text="01/01/2000" />
+                <StackPanel Orientation="Horizontal">
+                    <Grid x:Name="NextEventPanel" MaxWidth="180" Margin="0,0,12,0" VerticalAlignment="Center"
+                          Visibility="{Binding NextEventWhen, Converter={StaticResource NotEmptyToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="3" CornerRadius="1.5" Margin="0,2,8,2" Background="{Binding NextEvent.Color}" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding NextEvent.Title}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding NextEventWhen}" FontSize="11" HorizontalAlignment="Left"
+                                       Foreground="{DynamicResource DockSecondaryForeground}" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel>
+                        <TextBlock x:Name="ClockTime" HorizontalAlignment="Right" Text="00:00" />
+                        <TextBlock x:Name="ClockDate" HorizontalAlignment="Right" Text="01/01/2000" />
+                    </StackPanel>
                 </StackPanel>
             </Button>
         </Grid>
