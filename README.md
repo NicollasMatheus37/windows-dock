@@ -47,6 +47,8 @@ O script compila em Release (`artifacts\publish`), encerra a dock que estiver ro
 
 Preferências, layout, logins e log ficam em `%LOCALAPPDATA%\WindowsDock` e são os mesmos para a versão instalada e a de Debug; nem atualizar nem desinstalar apaga essa pasta. Feche a instalada antes de testar a build de Debug.
 
+**Rode o script num PowerShell aberto pelo menu Iniciar**, não pelo terminal do app Claude. O app Claude é um pacote MSIX: o que os processos dele gravam no `HKCU` e em pastas novas do `AppData` vai para a cópia privada do pacote (`%LOCALAPPDATA%\Packages\Claude_…\LocalCache`). O início com o Windows nunca chegaria ao registro real, e o layout da dock aberta por ali ficaria nessa cópia. O script confere a gravação pelo WMI e para com um aviso nesse caso. Rodando fora dele, se `%LOCALAPPDATA%\WindowsDock` ainda não tiver layout, o script traz layout, preferências, atalhos e o login do claude.ai que tenham ficado na cópia do pacote. O login do Google fica no Gerenciador de Credenciais e não é afetado.
+
 Se a barra abrir estreita num canto (o Explorer ainda acomodando a taskbar logo após o logon ou uma troca de versão), a dock percebe em até 5 s e recalcula a posição sozinha.
 
 ## Configurações da dock
