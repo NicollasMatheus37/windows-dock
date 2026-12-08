@@ -192,7 +192,7 @@ Para a área de trabalho não continuar reservada pela taskbar oculta, a dock li
 | Saída normal (menu, logoff, desligamento) | A dock restaura a taskbar antes de fechar |
 | Exceção não tratada | Registrada no log; a dock restaura e fecha |
 | Crash ou "Finalizar tarefa" | Um processo **watchdog** (`WindowsDock.exe --watchdog`) percebe a saída e restaura |
-| Dock travada (10 s sem responder) | O watchdog encerra a dock e restaura |
+| Dock travada (10 s sem responder; 60 s nos 2 min após o PC voltar da suspensão) | O watchdog encerra a dock, restaura a taskbar e reabre a dock (se ela já rodava há 2 min ou mais; senão só restaura, para não entrar em laço) |
 | Dock e watchdog mortos juntos | O estado original fica salvo; a próxima execução da dock ou o comando de emergência abaixo o usam |
 
 **Comando de emergência** — encerra qualquer instância da dock (mesmo travada) e devolve a taskbar:
