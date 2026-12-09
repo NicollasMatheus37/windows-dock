@@ -76,16 +76,23 @@ internal static class TaskbarController
         }
 
         if (reRegisterTrayIcons)
-        {
-            uint taskbarCreated = RegisterWindowMessage("TaskbarCreated");
-            if (taskbarCreated != 0)
-                SendNotifyMessage(HWND_BROADCAST, taskbarCreated, IntPtr.Zero, IntPtr.Zero);
-        }
+            BroadcastTaskbarCreated();
 
         if (forgetSavedState)
             DeleteSavedState();
 
         Log.Info($"Taskbar restaurada (estado {target}, salvo={saved?.ToString() ?? "nenhum"}, explorer={(tray != IntPtr.Zero)})");
+    }
+
+    /// <summary>
+    /// Avisa todos os apps de que a bandeja "renasceu": cada um registra os ícones de novo na
+    /// janela Shell_TrayWnd que estiver no topo (a da dock, enquanto ela roda).
+    /// </summary>
+    public static void BroadcastTaskbarCreated()
+    {
+        uint taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+        if (taskbarCreated != 0)
+            SendNotifyMessage(HWND_BROADCAST, taskbarCreated, IntPtr.Zero, IntPtr.Zero);
     }
 
     public static bool HasSavedState => File.Exists(AppPaths.TaskbarStateFile);

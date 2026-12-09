@@ -203,6 +203,8 @@ Para a área de trabalho não continuar reservada pela taskbar oculta, a dock li
 
 Sem estado salvo, ele deixa a taskbar sempre visível (desliga o "ocultar automaticamente").
 
+**Ícones da bandeja**: a dock recebe os ícones porque a janela `Shell_TrayWnd` dela fica acima da do Explorer, e ao abrir ela avisa os apps (mensagem `TaskbarCreated`) para registrarem os ícones de novo. No logon muitos apps ainda estão subindo e registram o ícone no Explorer antes da dock assumir, então o aviso se repete 10 s, 30 s, 60 s e 120 s depois de a dock abrir. Ícones repetidos só são atualizados, não duplicados.
+
 Arquivos em `%LOCALAPPDATA%\WindowsDock`:
 
 - `dock.log`: log da dock e do watchdog

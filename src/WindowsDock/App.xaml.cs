@@ -59,8 +59,28 @@ public partial class App : Application
         {
             Watchdog.Launch(_dock.Handle);
             StartTaskbarGuard();
+            ScheduleTrayReRegistration();
         };
         _dock.Show();
+    }
+
+    /// <summary>
+    /// A bandeja do ManagedShell pede os ícones aos apps uma vez só, ao abrir. No logon muitos apps
+    /// ainda estão subindo e registram o ícone na taskbar oculta do Explorer, então a dock repete o
+    /// pedido algumas vezes nos primeiros minutos (ícones repetidos são só atualizados).
+    /// </summary>
+    private static void ScheduleTrayReRegistration()
+    {
+        foreach (int seconds in new[] { 10, 30, 60, 120 })
+        {
+            var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(seconds) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                TaskbarController.BroadcastTaskbarCreated();
+            };
+            timer.Start();
+        }
     }
 
     /// <summary>O Explorer volta a mostrar a taskbar em vários casos (tecla Win, reinício); oculta de novo.</summary>
