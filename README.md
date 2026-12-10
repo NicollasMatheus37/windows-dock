@@ -86,7 +86,10 @@ Nesse modo forçado, os ícones de sistema da bandeja (volume, bateria) continua
 - **Primeira execução**: os apps fixados na taskbar do Windows são importados na ordem em que foram fixados. Os atalhos são copiados para `%LOCALAPPDATA%\WindowsDock\Atalhos`, porque o Windows apaga os originais quando um app é desafixado da taskbar dele.
 - **Fixados primeiro**: os apps fixados aparecem sempre, na ordem escolhida. Apps abertos que não estão fixados vêm depois deles.
 - **Indicadores**: um traço pequeno sob o ícone indica app aberto; um traço maior, na cor de destaque, indica a janela em foco.
-- **Selos**: o selo que o app põe no botão da taskbar (o número de mensagens não lidas do WhatsApp ou do Discord, o status do Teams, etc.) aparece no canto inferior direito do ícone, e a descrição dele entra na dica. Numa pasta, um ponto na cor de destaque indica que algum app dentro dela tem selo. A dock só recebe os selos postos depois que ela abriu: um app que já estava com selo só aparece com ele quando o selo mudar.
+- **Selos**: há dois tipos, como na taskbar do Windows:
+  - **Apps da Store** (WhatsApp, por exemplo) mandam o selo para a plataforma de notificações do Windows. A dock lê esses selos do banco de notificações (`%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`, só leitura) quando ele muda e a cada minuto. Números aparecem numa pílula vermelha no canto superior direito do ícone (até 99+), e a dica mostra "Notificações: N". Selos de status (ocupado, alerta etc.) aparecem como um ponto vermelho. Não há API pública para isso; se uma atualização do Windows mudar o banco, os selos param de aparecer e o resto da dock segue normal.
+  - **Apps de desktop** (Discord, Teams etc.) põem um ícone no canto do botão da taskbar (`SetOverlayIcon`). Ele aparece no canto inferior direito do ícone, e a descrição dele entra na dica. A dock só recebe esses ícones depois que ela abriu: um app que já estava com selo só aparece com ele quando o selo mudar.
+  - Numa pasta, um ponto na cor de destaque indica que algum app dentro dela tem selo.
 - **Cliques**:
   - Clique abre o app, ou traz a janela para a frente. Se o app tem várias janelas, mostra a lista delas.
   - Clique do meio abre uma nova instância.

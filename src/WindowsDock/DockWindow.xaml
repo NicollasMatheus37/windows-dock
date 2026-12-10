@@ -56,6 +56,16 @@
                 <Image x:Name="Overlay" Source="{Binding OverlayIcon}" Width="16" Height="16"
                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,5,6"
                        RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" />
+                <!-- Selo da plataforma de notificações (apps da Store): número ou ponto de status -->
+                <Border x:Name="BadgeCount" MinWidth="15" Height="15" CornerRadius="7.5" Padding="4,0"
+                        Background="#FFE5484D" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="0,3,2,0" Visibility="Collapsed">
+                    <TextBlock Text="{Binding BadgeText}" Foreground="White" FontSize="10" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Ellipse x:Name="BadgeGlyph" Width="8" Height="8" Fill="#FFE5484D"
+                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                         Visibility="Collapsed" />
                 <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
                         VerticalAlignment="Bottom" Margin="0,0,0,2"
                         Background="{DynamicResource DockIndicator}" Visibility="Collapsed" />
@@ -67,6 +77,12 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasOverlay}" Value="True">
                     <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasBadgeCount}" Value="True">
+                    <Setter TargetName="BadgeCount" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasBadgeGlyph}" Value="True">
+                    <Setter TargetName="BadgeGlyph" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRunning}" Value="True">
                     <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />

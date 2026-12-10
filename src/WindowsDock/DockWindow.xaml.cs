@@ -33,6 +33,7 @@ public partial class DockWindow : AppBarWindow, IDropSurface
     public PerformanceService Performance { get; }
     public CalendarService Calendar { get; }
     public ClaudeUsageService ClaudeUsage { get; }
+    public AppBadgeService Badges { get; }
 
     public event EventHandler? ExitRequested;
 
@@ -64,16 +65,28 @@ public partial class DockWindow : AppBarWindow, IDropSurface
         NextEventPanel.DataContext = Calendar;
         ClaudeUsage = new ClaudeUsageService(Dispatcher, () => new System.Windows.Interop.WindowInteropHelper(this).Handle);
         ClaudeButton.DataContext = ClaudeUsage;
+        Badges = new AppBadgeService(Dispatcher);
+        Badges.Changed += (_, _) => ApplyBadges();
+        Model.Items.CollectionChanged += (_, _) => ApplyBadges();
+        ApplyBadges();
         ApplyWidgetSettings();
         Closed += (_, _) =>
         {
             QuickSettings.Dispose();
             Performance.Dispose();
+            Badges.Dispose();
         };
 
         _clockTimer = new DispatcherTimer(DispatcherPriority.Normal);
         _clockTimer.Tick += (_, _) => UpdateClock();
         UpdateClock();
+    }
+
+    /// <summary>Passa os selos da plataforma de notificações para os apps da barra (pelo AUMID).</summary>
+    private void ApplyBadges()
+    {
+        foreach (var app in Model.AllApps())
+            app.Badge = app.Aumid is not null && Badges.Badges.TryGetValue(app.Aumid, out var value) ? value : null;
     }
 
     protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

@@ -105,6 +105,34 @@ public sealed class AppItem : DockItem, IDisposable
 
     public bool HasOverlay => OverlayIcon is not null;
 
+    private string? _badge;
+
+    /// <summary>
+    /// Selo da plataforma de notificações (apps da Store, como o WhatsApp): número de não lidas
+    /// ou nome de um glifo de status. Vem do <see cref="Services.AppBadgeService"/>.
+    /// </summary>
+    public string? Badge
+    {
+        get => _badge;
+        set
+        {
+            if (!Set(ref _badge, value))
+                return;
+            OnPropertyChanged(nameof(BadgeText));
+            OnPropertyChanged(nameof(HasBadgeCount));
+            OnPropertyChanged(nameof(HasBadgeGlyph));
+            OnPropertyChanged(nameof(HasAnyBadge));
+            OnPropertyChanged(nameof(ToolTip));
+        }
+    }
+
+    public bool HasBadgeCount => int.TryParse(_badge, out int n) && n > 0;
+    public bool HasBadgeGlyph => _badge is not null && !HasBadgeCount;
+    public string? BadgeText => int.TryParse(_badge, out int n) && n > 0 ? (n > 99 ? "99+" : n.ToString()) : null;
+
+    /// <summary>Selo de qualquer tipo (sobreposição da taskbar ou da plataforma de notificações).</summary>
+    public bool HasAnyBadge => HasOverlay || _badge is not null;
+
     public string ToolTip
     {
         get
@@ -112,7 +140,11 @@ public sealed class AppItem : DockItem, IDisposable
             string text = _windows.Count == 1 && !string.IsNullOrWhiteSpace(_windows[0].Title)
                 ? _windows[0].Title
                 : _windows.Count > 1 ? $"{Name} — {_windows.Count} janelas" : Name;
-            return OverlayDescription is { } badge ? $"{text}\n{badge}" : text;
+            if (OverlayDescription is { } overlay)
+                text += "\n" + overlay;
+            if (HasBadgeCount)
+                text += $"\nNotificações: {_badge}";
+            return text;
         }
     }
 
@@ -234,6 +266,7 @@ public sealed class AppItem : DockItem, IDisposable
         OnPropertyChanged(nameof(OverlayIcon));
         OnPropertyChanged(nameof(OverlayDescription));
         OnPropertyChanged(nameof(HasOverlay));
+        OnPropertyChanged(nameof(HasAnyBadge));
         OnPropertyChanged(nameof(ToolTip));
     }
 
@@ -319,7 +352,7 @@ public sealed class FolderItem : DockItem
     public bool IsFlashing => Apps.Any(a => a.IsFlashing);
 
     /// <summary>Algum app da pasta tem selo (mensagens não lidas etc.).</summary>
-    public bool HasOverlay => Apps.Any(a => a.HasOverlay);
+    public bool HasOverlay => Apps.Any(a => a.HasAnyBadge);
 
     private void Apps_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -335,7 +368,7 @@ public sealed class FolderItem : DockItem
     private void App_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(AppItem.Icon) or nameof(AppItem.IsRunning)
-            or nameof(AppItem.IsActive) or nameof(AppItem.IsFlashing) or nameof(AppItem.HasOverlay))
+            or nameof(AppItem.IsActive) or nameof(AppItem.IsFlashing) or nameof(AppItem.HasAnyBadge))
         {
             RaiseAll();
         }
