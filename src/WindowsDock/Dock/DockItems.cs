@@ -91,9 +91,30 @@ public sealed class AppItem : DockItem, IDisposable
     public bool IsActive => _windows.Any(w => w.State == ApplicationWindow.WindowState.Active);
     public bool IsFlashing => _windows.Any(w => w.State == ApplicationWindow.WindowState.Flashing);
 
-    public string ToolTip => _windows.Count == 1 && !string.IsNullOrWhiteSpace(_windows[0].Title)
-        ? _windows[0].Title
-        : _windows.Count > 1 ? $"{Name} — {_windows.Count} janelas" : Name;
+    /// <summary>
+    /// Selo que o app pôs no botão da taskbar (ITaskbarList3::SetOverlayIcon), como o número de
+    /// mensagens não lidas do WhatsApp ou o status do Teams.
+    /// </summary>
+    public ImageSource? OverlayIcon => _windows.Select(w => w.OverlayIcon).FirstOrDefault(i => i is not null);
+
+    /// <summary>Texto do selo para leitores de tela (ex.: "3 mensagens não lidas").</summary>
+    public string? OverlayDescription => _windows
+        .Where(w => w.OverlayIcon is not null)
+        .Select(w => w.OverlayIconDescription)
+        .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d));
+
+    public bool HasOverlay => OverlayIcon is not null;
+
+    public string ToolTip
+    {
+        get
+        {
+            string text = _windows.Count == 1 && !string.IsNullOrWhiteSpace(_windows[0].Title)
+                ? _windows[0].Title
+                : _windows.Count > 1 ? $"{Name} — {_windows.Count} janelas" : Name;
+            return OverlayDescription is { } badge ? $"{text}\n{badge}" : text;
+        }
+    }
 
     /// <summary>Ícone do app (do atalho/executável); enquanto carrega, o da janela.</summary>
     public ImageSource? Icon
@@ -181,6 +202,7 @@ public sealed class AppItem : DockItem, IDisposable
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(IsFlashing));
+        RaiseOverlay();
         OnPropertyChanged(nameof(ToolTip));
         if (hadIconFromWindow)
             OnPropertyChanged(nameof(Icon));
@@ -200,7 +222,19 @@ public sealed class AppItem : DockItem, IDisposable
             case nameof(ApplicationWindow.Icon):
                 OnPropertyChanged(nameof(Icon));
                 break;
+            case nameof(ApplicationWindow.OverlayIcon):
+            case nameof(ApplicationWindow.OverlayIconDescription):
+                RaiseOverlay();
+                break;
         }
+    }
+
+    private void RaiseOverlay()
+    {
+        OnPropertyChanged(nameof(OverlayIcon));
+        OnPropertyChanged(nameof(OverlayDescription));
+        OnPropertyChanged(nameof(HasOverlay));
+        OnPropertyChanged(nameof(ToolTip));
     }
 
     private void EnsureShellItem()
@@ -284,6 +318,9 @@ public sealed class FolderItem : DockItem
     public bool IsActive => Apps.Any(a => a.IsActive);
     public bool IsFlashing => Apps.Any(a => a.IsFlashing);
 
+    /// <summary>Algum app da pasta tem selo (mensagens não lidas etc.).</summary>
+    public bool HasOverlay => Apps.Any(a => a.HasOverlay);
+
     private void Apps_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (e.OldItems is not null)
@@ -298,7 +335,7 @@ public sealed class FolderItem : DockItem
     private void App_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(AppItem.Icon) or nameof(AppItem.IsRunning)
-            or nameof(AppItem.IsActive) or nameof(AppItem.IsFlashing))
+            or nameof(AppItem.IsActive) or nameof(AppItem.IsFlashing) or nameof(AppItem.HasOverlay))
         {
             RaiseAll();
         }
@@ -310,5 +347,6 @@ public sealed class FolderItem : DockItem
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(IsFlashing));
+        OnPropertyChanged(nameof(HasOverlay));
     }
 }

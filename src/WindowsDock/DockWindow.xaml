@@ -52,6 +52,10 @@
                 <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
                 <Image Source="{Binding Icon}" Width="24" Height="24"
                        RenderOptions.BitmapScalingMode="HighQuality" />
+                <!-- Selo do app (SetOverlayIcon): mensagens não lidas, status etc. -->
+                <Image x:Name="Overlay" Source="{Binding OverlayIcon}" Width="16" Height="16"
+                       HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,5,6"
+                       RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" />
                 <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
                         VerticalAlignment="Bottom" Margin="0,0,0,2"
                         Background="{DynamicResource DockIndicator}" Visibility="Collapsed" />
@@ -61,6 +65,9 @@
                 <Border x:Name="DropAfter" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Right" />
             </Grid>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasOverlay}" Value="True">
+                    <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsRunning}" Value="True">
                     <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
                 </DataTrigger>
@@ -144,6 +151,10 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Border>
+                <!-- Algum app da pasta tem selo -->
+                <Ellipse x:Name="OverlayDot" Width="8" Height="8" Fill="{DynamicResource DockAccent}"
+                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0"
+                         Visibility="Collapsed" />
                 <Border x:Name="Indicator" Height="3" Width="6" CornerRadius="1.5"
                         VerticalAlignment="Bottom" Margin="0,0,0,2"
                         Background="{DynamicResource DockIndicator}" Visibility="Collapsed" />
@@ -153,6 +164,9 @@
                 <Border x:Name="DropAfter" Style="{StaticResource DropLineStyle}" HorizontalAlignment="Right" />
             </Grid>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasOverlay}" Value="True">
+                    <Setter TargetName="OverlayDot" Property="Visibility" Value="Visible" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsRunning}" Value="True">
                     <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
                 </DataTrigger>
